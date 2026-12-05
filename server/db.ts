@@ -1,26 +1,181 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+export interface StatementLike {
+  run: (...params: unknown[]) => unknown;
+  get: (...params: unknown[]) => Record<string, unknown> | undefined;
+  all: (...params: unknown[]) => Record<string, unknown>[];
 }
 
-const DB_PATH = path.join(DATA_DIR, 'mahmud.db');
-export const db = new DatabaseSync(DB_PATH);
+export interface DatabaseLike {
+  exec: (sql: string) => void;
+  prepare: (sql: string) => StatementLike;
+}
 
-db.exec('PRAGMA foreign_keys = ON;');
-db.exec('PRAGMA journal_mode = WAL;');
+function resolveWritableDataDir(): string {
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  if (!isServerless) {
+    const localDir = path.resolve(process.cwd(), 'data');
+    try {
+      if (!fs.existsSync(localDir)) {
+        fs.mkdirSync(localDir, { recursive: true });
+      }
+      fs.accessSync(localDir, fs.constants.W_OK);
+      return localDir;
+    } catch {
+      // Fall back to OS temp directory when deployment filesystem is read-only
+    }
+  }
+  const tmpDir = path.join(os.tmpdir(), 'mahmud-data');
+  if (!fs.existsSync(tmpDir)) {
+    fs.mkdirSync(tmpDir, { recursive: true });
+  }
+  return tmpDir;
+}
+
+let dbImpl: DatabaseLike | null = null;
+let initPromise: Promise<void> | null = null;
+
+function requireDb(): DatabaseLike {
+  if (!dbImpl) {
+    throw new Error('Database not initialized. Call initDatabase() first.');
+  }
+  return dbImpl;
+}
+
+export const db: DatabaseLike = {
+  exec(sql: string) {
+    requireDb().exec(sql);
+  },
+  prepare(sql: string) {
+    return requireDb().prepare(sql);
+  },
+};
 
 export function uid(prefix = ''): string {
   const id = crypto.randomUUID();
   return prefix ? `${prefix}-${id}` : id;
 }
 
-export function initDatabase(): void {
-  db.exec(`
+async function openDatabase(): Promise<{ impl: DatabaseLike; isSqlJs: boolean; persist?: () => void }> {
+  const dataDir = resolveWritableDataDir();
+  const dbPath = path.join(dataDir, 'mahmud.db');
+
+  try {
+    const sqliteMod = await import('node:sqlite');
+    if (sqliteMod?.DatabaseSync) {
+      const nativeDb = new sqliteMod.DatabaseSync(dbPath);
+      nativeDb.exec('PRAGMA foreign_keys = ON;');
+      try {
+        nativeDb.exec('PRAGMA journal_mode = WAL;');
+      } catch {
+        // Ignore WAL mode failure on ephemeral/serverless filesystems
+      }
+      return {
+        impl: nativeDb as unknown as DatabaseLike,
+        isSqlJs: false,
+      };
+    }
+  } catch {
+    // Fall back to pure-JS sql.js when node:sqlite is unavailable (e.g. Node 20 on Vercel)
+  }
+
+  const sqlJsMod = (await import('sql.js/dist/sql-asm.js')) as {
+    default?: (cfg?: Record<string, unknown>) => Promise<{
+      Database: new (data?: ArrayLike<number>) => {
+        exec: (sql: string) => unknown;
+        prepare: (sql: string) => {
+          bind: (params?: unknown[]) => boolean;
+          step: () => boolean;
+          getAsObject: () => Record<string, unknown>;
+          run: (params?: unknown[]) => unknown;
+          free: () => void;
+        };
+        export: () => Uint8Array;
+      };
+    }>;
+  };
+
+  const initSqlJs = sqlJsMod.default ?? (sqlJsMod as unknown as NonNullable<typeof sqlJsMod.default>);
+  const SQL = await initSqlJs();
+  const existingBytes = fs.existsSync(dbPath) ? fs.readFileSync(dbPath) : undefined;
+  const sqlDb = new SQL.Database(existingBytes);
+
+  let txDepth = 0;
+  const persist = () => {
+    try {
+      fs.writeFileSync(dbPath, Buffer.from(sqlDb.export()));
+    } catch {
+      // Ignore transient disk write errors
+    }
+  };
+
+  const toSqlParams = (params: unknown[]): unknown[] =>
+    params.map((p) => (p === undefined ? null : p));
+
+  const impl: DatabaseLike = {
+    exec(sql: string) {
+      if (/\bBEGIN\b/i.test(sql)) txDepth++;
+      sqlDb.exec(sql);
+      if (/\b(COMMIT|ROLLBACK)\b/i.test(sql)) {
+        txDepth = Math.max(0, txDepth - 1);
+        if (txDepth === 0) persist();
+      } else if (txDepth === 0 && /\b(CREATE|INSERT|UPDATE|DELETE|ALTER|DROP)\b/i.test(sql)) {
+        persist();
+      }
+    },
+    prepare(sql: string): StatementLike {
+      return {
+        run(...params: unknown[]) {
+          const stmt = sqlDb.prepare(sql);
+          try {
+            stmt.run(toSqlParams(params));
+          } finally {
+            stmt.free();
+          }
+          if (txDepth === 0) persist();
+        },
+        get(...params: unknown[]) {
+          const stmt = sqlDb.prepare(sql);
+          try {
+            stmt.bind(toSqlParams(params));
+            if (!stmt.step()) return undefined;
+            return stmt.getAsObject();
+          } finally {
+            stmt.free();
+          }
+        },
+        all(...params: unknown[]) {
+          const stmt = sqlDb.prepare(sql);
+          const rows: Record<string, unknown>[] = [];
+          try {
+            stmt.bind(toSqlParams(params));
+            while (stmt.step()) {
+              rows.push(stmt.getAsObject());
+            }
+            return rows;
+          } finally {
+            stmt.free();
+          }
+        },
+      };
+    },
+  };
+
+  impl.exec('PRAGMA foreign_keys = ON;');
+  return { impl, isSqlJs: true, persist };
+}
+
+export async function initDatabase(): Promise<void> {
+  if (initPromise) {
+    return initPromise;
+  }
+  initPromise = (async () => {
+    const opened = await openDatabase();
+    dbImpl = opened.impl;
+    db.exec(`
     CREATE TABLE IF NOT EXISTS profiles (
       id TEXT PRIMARY KEY,
       full_name TEXT NOT NULL,
@@ -344,11 +499,16 @@ export function initDatabase(): void {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_booking_custom_items_booking ON booking_custom_items(booking_id);
-  `);
+    `);
 
-  ensureSchemaColumns();
-  seedInitialData();
-  seedCustomProducts();
+    ensureSchemaColumns();
+    seedInitialData();
+    seedCustomProducts();
+    if (opened.isSqlJs && opened.persist) {
+      opened.persist();
+    }
+  })();
+  return initPromise;
 }
 
 function ensureSchemaColumns(): void {
@@ -676,8 +836,8 @@ function seedInitialData(): void {
       id: 'srv-pro-sound',
       category_id: 'cat-sound',
       slug: 'professional-line-array-sound-and-stage-lighting',
-      title_bn: 'প্রফেশনাল সাউন্ড সিস্টেম ও লাইটিং',
-      short_description_bn: 'ওয়াজ মাহফিল, কনসার্ট, মেহেদি সন্ধ্যা ও ওয়েডিং রিসেপশনের জন্য জেবিএল লাইন অ্যারে ও ডিএমএক্স লাইটিং।',
+      title_bn: 'প্রফেশনাল লাইন অ্যারে সাউন্ড ও স্টেজ লাইটিং',
+      short_description_bn: 'কনসার্ট, মেহেদি সন্ধ্যা ও ওয়েডিং রিসেপশনের জন্য জেবিএল লাইন অ্যারে ও ডিএমএক্স লাইটিং।',
       full_description_bn:
         'বড় কনসার্ট, কালচারাল নাইট, মেহেদি ও সংগীত সন্ধ্যার প্রাণ হলো নিখুঁত বেস ও ক্রিস্টাল ক্লিয়ার অডিও। আমরা সরবরাহ করি আন্তর্জাতিক মানের লাইন অ্যারে স্পিকার, ডিজিটাল মিক্সিং কনসোল, স্টেজ মনিটর এবং প্রোগ্রামকৃত মুভিং হেড ও স্মোক ইফেক্ট।',
       features: [

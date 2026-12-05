@@ -15,6 +15,7 @@ import { ResilientImage } from '../../components/ui/ResilientImage';
 import { AnimatedBengaliCounter } from '../../components/ui/AnimatedBengaliCounter';
 import { buildWhatsAppUrl, formatBDT, formatBengaliDate, toBengaliDigits } from '../../utils/bengali';
 import { apiFetch } from '../../utils/api';
+import { DEFAULT_GALLERY, DEFAULT_REVIEWS } from '../../data/defaultCatalog';
 import type { GalleryItem, Review } from '../../types';
 
 const FAQ_ITEMS = [
@@ -43,8 +44,12 @@ export function HomePage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
-    apiFetch<Review[]>('/api/reviews').then(setReviews).catch(() => {});
-    apiFetch<GalleryItem[]>('/api/gallery').then((g) => setGallery(g.slice(0, 6))).catch(() => {});
+    apiFetch<Review[]>('/api/reviews')
+      .then((r) => setReviews(r.length > 0 ? r : DEFAULT_REVIEWS))
+      .catch(() => setReviews(DEFAULT_REVIEWS));
+    apiFetch<GalleryItem[]>('/api/gallery')
+      .then((g) => setGallery((g.length > 0 ? g : DEFAULT_GALLERY).slice(0, 6)))
+      .catch(() => setGallery(DEFAULT_GALLERY.slice(0, 6)));
   }, []);
 
   const waUrl = buildWhatsAppUrl(

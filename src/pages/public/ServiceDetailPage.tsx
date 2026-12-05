@@ -4,11 +4,12 @@ import { useApp } from '../../context/AppContext';
 import { ResilientImage } from '../../components/ui/ResilientImage';
 import { CustomerAvailabilityCalendar } from '../../components/booking/CustomerAvailabilityCalendar';
 import { apiFetch } from '../../utils/api';
+import { DEFAULT_REVIEWS, DEFAULT_SERVICES } from '../../data/defaultCatalog';
 import { buildWhatsAppUrl, formatBDT, formatBengaliDate, toBengaliDigits } from '../../utils/bengali';
 import type { Review, Service } from '../../types';
 
 export function ServiceDetailPage({ slug }: { slug: string }) {
-  const { navigate, settings } = useApp();
+  const { navigate, settings, services: contextServices } = useApp();
   const [service, setService] = useState<Service | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [related, setRelated] = useState<Service[]>([]);
@@ -27,9 +28,20 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
         setRelated(res.related);
         setActiveImg(res.service.images[0]?.image_url || '');
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'সার্ভিস লোড করতে সমস্যা হয়েছে'))
+      .catch((err) => {
+        const pool = contextServices.length > 0 ? contextServices : DEFAULT_SERVICES;
+        const match = pool.find((s) => s.slug === slug);
+        if (match) {
+          setService(match);
+          setReviews(DEFAULT_REVIEWS.filter((r) => r.service_id === match.id));
+          setRelated(pool.filter((s) => s.id !== match.id).slice(0, 3));
+          setActiveImg(match.images[0]?.image_url || '');
+        } else {
+          setError(err instanceof Error ? err.message : 'সার্ভিস লোড করতে সমস্যা হয়েছে');
+        }
+      })
       .finally(() => setLoading(false));
-  }, [slug]);
+  }, [slug, contextServices]);
 
   if (loading) {
     return (

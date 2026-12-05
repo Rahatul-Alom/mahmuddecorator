@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { Service, ServiceCategory, WebsiteSettings } from '../types';
 import { apiFetch } from '../utils/api';
+import { DEFAULT_CATEGORIES, DEFAULT_SERVICES } from '../data/defaultCatalog';
 
 interface AdminSession {
   adminId: string;
@@ -81,13 +82,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         apiFetch<Service[]>('/api/services'),
       ]);
       setSettings(s);
-      setCategories(cats);
-      setServices(srvs);
+      setCategories(cats.length > 0 ? cats : DEFAULT_CATEGORIES);
+      setServices(srvs.length > 0 ? srvs : DEFAULT_SERVICES);
       if (s.seo_title_bn) {
         document.title = s.seo_title_bn;
       }
     } catch {
-      // Keep default fallback settings if network transiently fails
+      // Keep default fallback catalog and settings if backend API is unavailable
+      setCategories((prev) => (prev.length > 0 ? prev : DEFAULT_CATEGORIES));
+      setServices((prev) => (prev.length > 0 ? prev : DEFAULT_SERVICES));
     } finally {
       setLoadingPublic(false);
     }

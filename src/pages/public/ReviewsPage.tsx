@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Star } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
+import { DEFAULT_REVIEWS } from '../../data/defaultCatalog';
 import { useApp } from '../../context/AppContext';
 import { formatBengaliDate, toBengaliDigits } from '../../utils/bengali';
 import type { Review } from '../../types';
@@ -23,7 +24,7 @@ export function ReviewsPage() {
     setLoading(true);
     apiFetch<Review[]>('/api/reviews')
       .then(setReviews)
-      .catch(() => setReviews([]))
+      .catch(() => setReviews(DEFAULT_REVIEWS))
       .finally(() => setLoading(false));
   }, []);
 

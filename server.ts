@@ -8,7 +8,7 @@ import { apiRouter } from './server/routes';
 const PORT = Number(process.env.PORT || 3000);
 
 async function startServer() {
-  initDatabase();
+  await initDatabase();
 
   const app = express();
   app.set('trust proxy', 1);

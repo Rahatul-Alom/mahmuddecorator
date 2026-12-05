@@ -22,5 +22,9 @@ export async function apiFetch<T>(
     }
     throw new Error(errMsg);
   }
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error('সার্ভার থেকে সঠিক JSON তথ্য পাওয়া যায়নি');
+  }
   return res.json() as Promise<T>;
 }

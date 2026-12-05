@@ -1,5 +1,6 @@
 import express from 'express';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { z } from 'zod';
@@ -32,9 +33,25 @@ import type { Invoice, Payment, WebsiteSettings } from '../src/types';
 
 export const apiRouter = express.Router();
 
-const UPLOADS_DIR = path.resolve(process.cwd(), 'public/uploads');
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+function resolveUploadsDir(): string {
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  if (!isServerless) {
+    const localDir = path.resolve(process.cwd(), 'public/uploads');
+    try {
+      if (!fs.existsSync(localDir)) {
+        fs.mkdirSync(localDir, { recursive: true });
+      }
+      fs.accessSync(localDir, fs.constants.W_OK);
+      return localDir;
+    } catch {
+      // Fall back to OS temp directory when filesystem is read-only
+    }
+  }
+  const tmpDir = path.join(os.tmpdir(), 'mahmud-uploads');
+  if (!fs.existsSync(tmpDir)) {
+    fs.mkdirSync(tmpDir, { recursive: true });
+  }
+  return tmpDir;
 }
 
 function recordAudit(adminEmail: string, actionBn: string, entityType: string, entityId: string, detailsBn = ''): void {
@@ -1489,10 +1506,17 @@ apiRouter.post('/admin/upload', (req: AuthedRequest, res) => {
     res.status(400).json({ error: 'অবৈধ ছবির ফাইল ফরম্যাট' });
     return;
   }
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  if (isServerless) {
+    res.status(201).json({ url: `data:${parsed.data.mimeType};base64,${buf.toString('base64')}` });
+    return;
+  }
+
+  const uploadsDir = resolveUploadsDir();
   const ext = isJpeg ? '.jpg' : isPng ? '.png' : '.webp';
   const safeName = `srv-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
-  const targetPath = path.resolve(UPLOADS_DIR, safeName);
-  if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+  const targetPath = path.resolve(uploadsDir, safeName);
+  if (!targetPath.startsWith(uploadsDir + path.sep)) {
     res.status(400).json({ error: 'অবৈধ ফাইল পাথ' });
     return;
   }

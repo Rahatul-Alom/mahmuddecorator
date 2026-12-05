@@ -13,6 +13,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { CustomerAvailabilityCalendar } from '../../components/booking/CustomerAvailabilityCalendar';
 import { apiFetch } from '../../utils/api';
+import { DEFAULT_CUSTOM_PRODUCTS } from '../../data/defaultCatalog';
 import {
   bookingInputSchema,
   calculateCustomItemsTotal,
@@ -107,8 +108,8 @@ export function BookingPage() {
   useEffect(() => {
     setLoadingProducts(true);
     apiFetch<CustomProduct[]>('/api/custom-products')
-      .then(setCustomProducts)
-      .catch(() => setCustomProducts([]))
+      .then((prods) => setCustomProducts(prods.length > 0 ? prods : DEFAULT_CUSTOM_PRODUCTS))
+      .catch(() => setCustomProducts(DEFAULT_CUSTOM_PRODUCTS))
       .finally(() => setLoadingProducts(false));
   }, []);
 

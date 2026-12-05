@@ -17,10 +17,12 @@ function resolveBengaliFont(bold = false): string | null {
   const candidates = bold
     ? [
         path.resolve(process.cwd(), 'public/fonts/NotoSansBengali-Bold.ttf'),
+        path.resolve(process.cwd(), 'dist/fonts/NotoSansBengali-Bold.ttf'),
         '/usr/share/fonts/truetype/noto/NotoSansBengali-Bold.ttf',
       ]
     : [
         path.resolve(process.cwd(), 'public/fonts/NotoSansBengali-Regular.ttf'),
+        path.resolve(process.cwd(), 'dist/fonts/NotoSansBengali-Regular.ttf'),
         '/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf',
       ];
   for (const p of candidates) {

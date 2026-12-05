@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
+import { DEFAULT_GALLERY } from '../../data/defaultCatalog';
 import { ResilientImage } from '../../components/ui/ResilientImage';
 import type { GalleryItem } from '../../types';
 
@@ -28,7 +29,9 @@ export function GalleryPage() {
     setLoading(true);
     apiFetch<GalleryItem[]>(`/api/gallery?category=${activeCat}`)
       .then(setItems)
-      .catch(() => setItems([]))
+      .catch(() =>
+        setItems(activeCat === 'all' ? DEFAULT_GALLERY : DEFAULT_GALLERY.filter((g) => g.category_key === activeCat))
+      )
       .finally(() => setLoading(false));
   }, [activeCat]);
 
