@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিস লোগো">
+  <rect width="64" height="64" rx="14" fill="#1F1930" />
+  <rect x="3" y="3" width="58" height="58" rx="11" stroke="#7C3AED" stroke-width="2" />
+  <!-- Acoustic / Stage Arch -->
+  <path d="M16 44V28C16 19.163 23.163 12 32 12C40.837 12 48 19.163 48 28V44" stroke="#FF8FD0" stroke-width="3" stroke-linecap="round" />
+  <!-- Sound Wave Bars + Floral Crest -->
+  <rect x="22" y="29" width="4" height="14" rx="2" fill="#FFFFFF" />
+  <rect x="30" y="21" width="4" height="22" rx="2" fill="#FF8FD0" />
+  <rect x="38" y="29" width="4" height="14" rx="2" fill="#FFFFFF" />
+  <circle cx="32" cy="14" r="3.5" fill="#FF8FD0" />
+  <path d="M14 48H50" stroke="#7C3AED" stroke-width="2.5" stroke-linecap="round" />
+</svg>
