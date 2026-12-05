@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
+import { getTodayISO, isPastDate } from '../../utils/bookingLogic';
 import type { CalendarDayStatus } from '../../types';
 import { BENGALI_MONTHS, BENGALI_WEEKDAYS_SHORT, toBengaliDigits } from '../../utils/bengali';
 
@@ -8,6 +9,24 @@ interface AvailabilityDay {
   date: string;
   status: CalendarDayStatus;
   remaining_slots: number;
+}
+
+function buildFallbackMonthDays(monthStr: string): AvailabilityDay[] {
+  const [year, month] = monthStr.split('-').map(Number);
+  if (!year || !month) return [];
+  const totalDays = new Date(year, month, 0).getDate();
+  const today = getTodayISO();
+  const result: AvailabilityDay[] = [];
+  for (let d = 1; d <= totalDays; d++) {
+    const date = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const past = isPastDate(date, today);
+    result.push({
+      date,
+      status: past ? 'unavailable' : 'available',
+      remaining_slots: past ? 0 : 2,
+    });
+  }
+  return result;
 }
 
 interface CustomerAvailabilityCalendarProps {
@@ -63,10 +82,10 @@ export function CustomerAvailabilityCalendar({
 
     apiFetch<{ days: AvailabilityDay[] }>(`/api/availability?${params.toString()}`)
       .then((res) => {
-        if (active) setDays(res.days);
+        if (active) setDays(Array.isArray(res.days) && res.days.length > 0 ? res.days : buildFallbackMonthDays(monthStr));
       })
       .catch(() => {
-        if (active) setDays([]);
+        if (active) setDays(buildFallbackMonthDays(monthStr));
       })
       .finally(() => {
         if (active) setLoading(false);

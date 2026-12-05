@@ -1,0 +1,1224 @@
+PROJECT NAME: Premium Bengali Event Decoration, Wedding Management & Equipment Rental Platform
+ROLE & OBJECTIVE
+
+Act as an expert team consisting of:
+
+Senior Full-Stack Software Architect
+Senior Next.js Developer
+UI/UX Designer
+Supabase Database Architect
+Cybersecurity Engineer
+SEO Specialist
+Performance Optimization Engineer
+QA Automation Engineer
+
+Your mission is to design and develop a complete, production-oriented, premium-quality, modern Bengali Event Decoration, Wedding Management, Event Rental and Professional Sound System Rental Website.
+
+This must be a fully functional full-stack business management platform, NOT just a landing page, static template, or UI prototype.
+
+The platform must include a complete customer-facing website, advanced booking system, availability calendar, secure admin dashboard, invoice management, notification system, reporting and analytics.
+
+The entire customer-facing website and admin dashboard must use the Bengali language.
+
+Build a scalable, secure, maintainable and Vercel-deployable application.
+
+1. TECHNOLOGY STACK
+
+Use the following technologies:
+
+Frontend
+Next.js latest stable version
+Next.js App Router
+TypeScript
+Tailwind CSS
+Framer Motion
+Lucide React Icons
+React Hook Form
+Zod
+Backend
+Next.js Server Actions
+Next.js Route Handlers
+Supabase PostgreSQL
+Supabase Authentication
+Supabase Storage
+Supabase Row Level Security (RLS)
+Additional Technologies
+Recharts for dashboard analytics
+React PDF or a suitable PDF generation library for invoices
+SMS Gateway API integration
+WhatsApp Click-to-Chat integration
+Resend or an equivalent email service for optional email notifications
+Vitest
+React Testing Library
+Playwright
+Deployment
+Vercel
+Supabase Cloud
+
+Use compatible stable versions of all dependencies.
+
+Prefer server-side processing and server components wherever possible.
+
+2. BRAND IDENTITY & PREMIUM DESIGN SYSTEM
+
+Create an elegant, luxurious, modern and visually impressive event decoration brand identity.
+
+The website should communicate:
+
+Luxury
+Trust
+Creativity
+Professionalism
+Elegance
+Premium Event Management
+Premium Pink & Purple Theme
+
+Primary Brand Color: #FF8FD0
+
+Color Palette:
+
+Primary Pink: #FF8FD0
+Soft Pink: #F7B6DC
+Light Pink: #FFF1F8
+Lavender: #D8B4FE
+Purple: #A78BFA
+Deep Purple: #7C3AED
+Dark Background: #1F1930
+White: #FFFFFF
+Soft Gray: #F8F7FA
+Gradient System
+
+Use beautiful premium gradients:
+
+Pink to Purple
+Soft Rose to Lavender
+Pink to Violet
+Deep Purple to Pink
+
+Use gradients strategically for:
+
+Hero sections
+CTA buttons
+Section highlights
+Decorative backgrounds
+Dashboard visual elements
+Promotional banners
+
+Do not overuse gradients.
+
+Typography
+
+Body Font: SolaimanLipi
+
+Heading Font: Qayyum Book
+
+Use locally hosted font files through Next.js font optimization where possible.
+
+If font files are not available, configure local font placeholders and graceful Bengali-compatible fallback fonts.
+
+Design Guidelines
+Modern luxury UI
+Premium card design
+Elegant typography
+Soft shadows
+Beautiful whitespace
+Rounded corners
+Subtle glassmorphism
+Smooth hover effects
+High-quality event photography
+Consistent spacing
+Premium iconography
+
+The website must be fully responsive.
+
+Support:
+
+Mobile
+Tablet
+Laptop
+Desktop
+
+Create a consistent design system with reusable UI components.
+
+3. CUSTOMER-FACING WEBSITE
+
+Create a complete public website with the following pages.
+
+A. Homepage
+
+Design an impressive luxury homepage.
+
+Sections:
+
+Premium responsive navigation bar.
+Brand logo.
+Navigation menu.
+Hero section with premium wedding and event decoration photography.
+Bengali headline and attractive description.
+Primary CTA: বুকিং করুন
+Secondary CTA: WhatsApp-এ যোগাযোগ করুন
+Featured services.
+Why Choose Us section.
+How Booking Works section.
+Featured gallery.
+Customer reviews and ratings.
+Promotional packages.
+Upcoming event availability CTA.
+FAQ section.
+Contact section.
+Premium footer.
+
+Use attractive scroll animations and subtle visual effects.
+
+B. Services Page
+
+Create service cards for these categories:
+
+ওয়েডিং ডেকোরেশন
+কর্পোরেট এন্ড সোশাল ইভেন্টস
+ক্যাটারিং সার্ভিস
+ফ্লোরাল ডেকোরেশন এন্ড লাইটিং
+পাবলিক এড্রেস সিস্টেম
+প্রফেশনাল সাউন্ড এন্ড লাইটিং
+
+Each service card must display:
+
+Service image
+Service title
+Bengali description
+Features
+Starting price (if configured)
+Package information
+বিস্তারিত দেখুন button
+বুকিং করুন button
+
+Services must load dynamically from Supabase.
+
+C. Service Details Page
+
+Create a dynamic service details page.
+
+Include:
+
+Service name
+Multiple service images
+Full description
+Available packages
+Package pricing
+Features
+Service availability information
+Related services
+Customer reviews
+Booking button
+WhatsApp contact button
+
+Use SEO-friendly URLs.
+
+D. Gallery Page
+
+Create a premium event gallery.
+
+Categories:
+
+Wedding
+Reception
+Birthday
+Corporate Events
+Stage Decoration
+Floral Decoration
+Lighting
+Sound System
+Catering
+
+Include:
+
+Category filtering
+Responsive masonry grid
+Image preview modal
+Optimized images
+Lazy loading
+E. About Us Page
+
+Include:
+
+Company introduction
+Company history
+Mission and vision
+Professional team
+Experience
+Why customers trust us
+F. Reviews Page
+
+Display customer reviews.
+
+Include:
+
+Customer name
+Event category
+Rating
+Review description
+Review date
+Approved review status
+
+Only approved reviews should be publicly visible.
+
+G. Contact Page
+
+Include:
+
+Mobile number
+WhatsApp number
+Email
+Business address
+Google Maps link
+Business hours
+Contact form
+Social media links
+
+All information must be dynamically controlled from the admin dashboard.
+
+4. ADVANCED CUSTOMER BOOKING SYSTEM
+
+Develop a complete multi-step booking system.
+
+Customers should be able to book services based on their preferred date and event requirements.
+
+Booking Form
+
+Fields:
+
+Select service category.
+Select specific service.
+Select service package.
+Select event date.
+Select event start time.
+Select event end time.
+Event type.
+Event venue/location.
+Number of guests.
+Additional requirements.
+Customer full name.
+Mobile number.
+WhatsApp number.
+Email address (optional).
+Booking Workflow
+
+Step 1: Select service.
+
+Step 2: Select package.
+
+Step 3: Select preferred date and time.
+
+Step 4: Check service availability.
+
+Step 5: Enter event information.
+
+Step 6: Enter customer information.
+
+Step 7: Review booking details.
+
+Step 8: Submit booking request.
+
+After submission:
+
+Generate a unique booking ID.
+Save the booking in Supabase.
+Set initial status to Pending.
+Display booking confirmation.
+Display booking summary.
+Provide WhatsApp contact button.
+Notify the admin.
+Booking Status
+
+Support:
+
+Pending
+Confirmed
+Cancelled
+Rejected
+Completed
+
+Show status with clear visual indicators.
+
+Booking Rules
+Do not allow past dates.
+Validate event dates and times.
+Check service availability.
+Prevent conflicting bookings.
+Handle simultaneous booking attempts safely.
+Support configurable booking schedules.
+Support service-specific availability.
+Support admin-controlled unavailable dates.
+Allow admin to manually confirm or reject requests.
+
+A submitted booking must never be automatically marked as confirmed.
+
+Use database-side transactions, constraints or suitable locking strategies to prevent double booking.
+
+5. ADVANCED BOOKING CALENDAR & AVAILABILITY MANAGEMENT
+
+This is a critical feature.
+
+Build a professional booking calendar system for customers and administrators.
+
+Customer Booking Calendar
+
+Customers should be able to:
+
+View available dates.
+Select an event date.
+See unavailable dates.
+See fully booked dates.
+Choose available time slots.
+Check service-specific availability.
+Submit booking requests based on availability.
+
+Use clear calendar colors:
+
+Green: Available
+Orange: Limited availability
+Red: Fully booked
+Gray: Unavailable
+
+Do not reveal private customer or booking information on the public calendar.
+
+Only show availability status.
+
+Admin Booking Calendar
+
+Create a professional calendar interface in the admin dashboard.
+
+Views:
+
+Monthly view
+Weekly view
+Daily view
+Agenda view
+
+Admin should be able to:
+
+View all scheduled events.
+View bookings by service.
+View customer name and booking ID.
+View event location.
+View event date and time.
+Filter bookings by status.
+Filter by service.
+Add unavailable dates.
+Block specific time slots.
+Edit booking schedule.
+Reschedule bookings.
+View booking details by clicking a calendar event.
+
+Use color-coded event statuses.
+
+Equipment Availability
+
+Since the business rents professional sound systems, speakers, microphones, lighting and other equipment:
+
+Create an equipment availability management system.
+
+Allow admins to define equipment inventory and quantities.
+
+Prevent equipment overbooking when multiple bookings require the same equipment during overlapping time periods.
+
+Provide equipment availability checks before confirming bookings.
+
+6. WHATSAPP INTEGRATION
+
+Create a floating WhatsApp button on all public pages.
+
+Features:
+
+Fixed bottom-right position.
+WhatsApp icon.
+Premium hover animation.
+Responsive design.
+Direct WhatsApp conversation.
+
+Use the WhatsApp number stored in website settings.
+
+Add WhatsApp contact options to:
+
+Homepage
+Service details
+Booking form
+Booking confirmation
+Contact page
+
+Pre-fill relevant booking details in WhatsApp messages.
+
+Use official WhatsApp click-to-chat URL formatting.
+
+Never expose private information without customer consent.
+
+7. PROFESSIONAL ADMIN DASHBOARD
+
+Build a completely separate and secure admin dashboard.
+
+Admin route:
+
+/admin
+
+Create a premium SaaS-style dashboard with:
+
+Responsive sidebar
+Top navigation bar
+Brand logo
+Profile menu
+Notification center
+Breadcrumb navigation
+Dashboard cards
+Charts
+Tables
+Filters
+Search
+Pagination
+
+Use the Premium Pink & Purple design system.
+
+All dashboard labels and buttons must be in Bengali.
+
+A. Dashboard Overview
+
+Create professional statistical cards:
+
+মোট বুকিং
+নতুন বুকিং
+পেন্ডিং বুকিং
+কনফার্ম বুকিং
+ক্যানসেল বুকিং
+সম্পন্ন বুকিং
+মোট কাস্টমার
+মোট সার্ভিস
+মোট রিভিউ
+মোট আয়
+মোট বকেয়া
+
+Use real Supabase data.
+
+B. Interactive Analytics
+
+Use Recharts.
+
+Create:
+
+Monthly Booking Trends
+Booking Status Distribution
+Monthly Revenue Analytics
+Most Popular Services
+Customer Growth
+Pending vs Confirmed Bookings
+Service Category Performance
+
+Allow filtering by:
+
+Today
+Last 7 days
+Last 30 days
+This month
+Last month
+Custom date range
+
+All charts must use actual database records.
+
+Do not use fake production statistics.
+
+C. Recent Activity
+
+Display:
+
+Recent bookings
+Recent booking status changes
+Recent customer registrations
+Recent reviews
+Recent payments
+Recent admin activities
+D. Booking Management
+
+Admin can:
+
+View all bookings.
+Search bookings.
+Filter by date.
+Filter by status.
+Filter by service.
+View booking details.
+Confirm booking.
+Cancel booking.
+Reject booking.
+Complete booking.
+Edit booking details.
+Reschedule bookings.
+Add internal notes.
+View customer information.
+View payment information.
+Generate invoice.
+
+Record all important booking changes in an audit log.
+
+E. Customer Management
+
+Admin can:
+
+View all customers.
+Search customers.
+Filter customers.
+View customer details.
+View customer booking history.
+View total bookings.
+View customer contact information.
+Edit customer information.
+Add internal notes.
+F. Service Management
+
+Admin can:
+
+Add new services.
+Edit services.
+Delete services.
+Activate/deactivate services.
+Upload service images.
+Add external image URLs.
+Add multiple service images.
+Edit service descriptions.
+Set service prices.
+Create service packages.
+Edit package features.
+Manage service categories.
+Set service availability.
+
+Use Supabase Storage for image uploads.
+
+Validate file size, MIME type, extension and image content.
+
+G. Review & Rating Management
+
+Admin can:
+
+View all reviews.
+View ratings.
+Approve reviews.
+Hide reviews.
+Delete reviews.
+View customer information.
+Filter by rating.
+
+Only approved reviews should appear publicly.
+
+H. Website Settings
+
+Allow admins to manage:
+
+Website name
+Logo
+Favicon
+Primary mobile number
+WhatsApp number
+Email address
+Business address
+Google Maps URL
+Facebook URL
+Instagram URL
+Business hours
+Footer text
+Default SEO title
+Default SEO description
+Social sharing image
+SMS configuration
+Notification preferences
+
+Store settings in Supabase.
+
+Never display or return private API credentials to the frontend.
+
+8. BOOKING INVOICE & PAYMENT MANAGEMENT
+
+Build a professional invoice management system.
+
+Every confirmed booking should support invoice generation.
+
+Invoice Features
+Automatically generate a unique invoice number.
+Link invoice to booking ID.
+Generate downloadable PDF.
+Print invoice.
+View invoice history.
+Re-generate invoice when appropriate.
+Track payment status.
+Invoice Information
+
+Include:
+
+Business information:
+
+Company name
+Logo
+Mobile number
+Address
+Email
+
+Customer information:
+
+Customer name
+Mobile number
+Address
+
+Booking information:
+
+Invoice number
+Booking ID
+Booking date
+Event date
+Service name
+Package name
+Event location
+Event time
+
+Payment information:
+
+Total service price
+Additional charges
+Discount
+Advance payment
+Paid amount
+Due amount
+Payment status
+
+Payment statuses:
+
+Unpaid
+Partially Paid
+Paid
+Refunded
+Payment Management
+
+Admin can:
+
+Add payment records.
+Record advance payments.
+Record partial payments.
+Record final payments.
+View payment history.
+Edit authorized payment records.
+Record payment method.
+Add payment reference.
+Calculate due amount automatically.
+
+Payment methods:
+
+Cash
+bKash
+Nagad
+Bank Transfer
+Other
+
+Do not claim a payment has been received unless it has been recorded or verified.
+
+Create an invoice PDF using Bengali-compatible font embedding.
+
+Ensure the generated PDF correctly displays Bengali text.
+
+Use secure server-side PDF generation.
+
+9. SMS & BOOKING NOTIFICATION SYSTEM
+
+Create a centralized notification system.
+
+Support SMS notifications through a configurable SMS gateway.
+
+Keep SMS provider credentials in server-side environment variables.
+
+Create a reusable notification service so that the SMS provider can be changed later.
+
+Admin Notifications
+
+Send notifications when:
+
+A new booking is submitted.
+A booking is cancelled.
+A customer requests rescheduling.
+A new review is submitted.
+A payment is recorded.
+Customer SMS Notifications
+
+Send SMS when:
+
+Booking request is successfully submitted.
+Booking is confirmed.
+Booking is rejected.
+Booking is cancelled.
+Event date is approaching.
+Payment is recorded.
+Invoice is generated.
+Notification Management
+
+Admin should be able to:
+
+Enable or disable SMS.
+Configure notification preferences.
+Configure message templates.
+View notification history.
+View delivery status.
+Retry failed notifications.
+View failed notification errors safely.
+
+Use an appropriate queue or background job strategy for reliable delivery.
+
+Implement:
+
+Retry mechanism.
+Idempotency.
+Duplicate notification prevention.
+Delivery logging.
+Rate limiting.
+
+Do not send duplicate SMS when booking status changes repeatedly.
+
+Respect customer consent and applicable messaging regulations.
+
+Also support optional email notifications.
+
+10. ADVANCED REPORTING & ANALYTICS
+
+Create a dedicated reports module.
+
+Reports:
+
+Total booking report
+Monthly booking report
+Service-wise booking report
+Customer report
+Cancellation report
+Confirmed booking report
+Revenue report
+Advance payment report
+Due payment report
+Payment history
+Popular service report
+
+Features:
+
+Date range filters
+Service filters
+Booking status filters
+CSV export
+Printable reports
+Visual analytics
+
+Revenue must be calculated from actual recorded financial transactions.
+
+Do not count pending booking values as received revenue.
+
+11. SUPABASE DATABASE ARCHITECTURE
+
+Design a normalized PostgreSQL schema.
+
+Create the following tables:
+
+profiles
+admin_users
+services
+service_categories
+service_packages
+service_images
+bookings
+customers
+reviews
+website_settings
+booking_status_history
+admin_audit_logs
+availability
+equipment
+equipment_bookings
+invoices
+payments
+notification_logs
+notification_templates
+admin_notifications
+
+Use:
+
+UUID primary keys
+Foreign keys
+Proper indexes
+Unique constraints
+Database validation
+Created_at
+Updated_at
+Appropriate numeric types for money
+Appropriate timezone-aware date/time handling
+
+Create SQL migrations for all tables.
+
+Create a seed file with sample development data.
+
+Use proper database relationships.
+
+Create efficient queries and pagination.
+
+Database Security
+
+Implement Supabase Row Level Security.
+
+Rules:
+
+Public users can read active services.
+Public users can read approved reviews.
+Public users can submit valid booking requests.
+Public users cannot read private customer information.
+Public users cannot access admin records.
+Only authorized admins can manage bookings.
+Only authorized admins can manage services.
+Only authorized admins can manage customers.
+Only authorized admins can manage invoices and payments.
+Only authorized admins can manage settings.
+Only authorized admins can access reports.
+Only authorized admins can manage notifications.
+
+Ensure every admin operation is authorized server-side.
+
+Never expose the Supabase service role key to the client.
+
+Use environment variables and a complete .env.example file.
+
+12. AUTHENTICATION & SECURITY
+
+Implement secure admin authentication using Supabase Auth.
+
+Features:
+
+Admin login
+Secure logout
+Session handling
+Protected routes
+Server-side authentication
+Role-based authorization
+
+Security requirements:
+
+Zod validation for all inputs.
+Client-side and server-side validation.
+SQL injection prevention.
+XSS prevention.
+CSRF protection where applicable.
+Rate limiting.
+Brute-force protection.
+Secure HTTP headers.
+Appropriate Content Security Policy.
+Secure file upload validation.
+Environment variable protection.
+No exposed secrets.
+Secure error handling.
+Audit logs.
+Permission checks on every protected action.
+
+Never trust frontend role checks.
+
+Do not allow public users to create admin accounts.
+
+Use secure admin provisioning.
+
+No software can honestly guarantee zero vulnerabilities. Use secure development practices, automated security checks, dependency auditing, testing and ongoing maintenance.
+
+13. UI ANIMATIONS & INTERACTIONS
+
+Use Framer Motion.
+
+Implement:
+
+Hero text animation.
+Scroll reveal.
+Page transitions.
+Card hover animations.
+Button interactions.
+Image zoom effects.
+Sidebar transitions.
+Calendar interactions.
+Modal animations.
+Dashboard chart animations.
+Notification dropdown animation.
+Loading skeletons.
+Smooth mobile menu.
+
+Respect prefers-reduced-motion.
+
+Avoid animations that negatively impact performance.
+
+14. PERFORMANCE OPTIMIZATION
+
+The website must load quickly.
+
+Implement:
+
+Next.js Server Components by default.
+Client Components only when needed.
+Dynamic imports.
+Optimized image loading.
+Next.js Image component.
+Lazy loading.
+Optimized font loading.
+Code splitting.
+Efficient SQL queries.
+Pagination.
+Caching.
+Minimal JavaScript.
+Optimized database indexes.
+
+Target Lighthouse scores:
+
+Performance: 90+
+SEO: 95+
+Accessibility: 90+
+Best Practices: 95+
+
+These are targets, not guaranteed results.
+
+15. COMPLETE SEO OPTIMIZATION
+
+Implement:
+
+Dynamic metadata
+SEO-friendly titles
+Meta descriptions
+Canonical URLs
+Open Graph
+Twitter Cards
+XML sitemap
+robots.txt
+LocalBusiness JSON-LD
+Service structured data
+Breadcrumb schema
+Eligible Review schema
+Semantic HTML
+Bengali SEO content
+Optimized image alt text
+Proper heading hierarchy
+Clean URLs
+
+All public service pages should be indexable.
+
+Admin pages, private bookings and private customer data must not be indexed.
+
+16. ACCESSIBILITY
+
+Implement:
+
+Semantic HTML
+Proper form labels
+Keyboard navigation
+Accessible modal controls
+Accessible calendar interactions
+Appropriate color contrast
+Screen-reader-friendly buttons
+Focus management
+Reduced-motion support
+
+Ensure the website is usable for all customers.
+
+17. PROJECT STRUCTURE
+
+Use a modular and maintainable architecture.
+
+Suggested structure:
+
+src/ app/ (public)/ page.tsx services/ gallery/ about/ reviews/ contact/ booking/ booking-status/ admin/ login/ dashboard/ bookings/ calendar/ customers/ services/ equipment/ invoices/ payments/ reviews/ reports/ notifications/ settings/ api/ bookings/ invoices/ notifications/ components/ ui/ layout/ public/ admin/ booking/ calendar/ invoices/ charts/ lib/ supabase/ auth/ validations/ notifications/ pdf/ utils/ hooks/ types/ config/
+
+supabase/ migrations/ seed.sql
+
+public/ fonts/ images/
+
+Also create:
+
+README.md
+.env.example
+package.json
+Database migrations
+Seed data
+Deployment instructions
+Testing documentation
+
+Adapt the structure where needed without compromising maintainability.
+
+18. ENVIRONMENT VARIABLES
+
+Create a comprehensive .env.example.
+
+Include placeholders for:
+
+NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= NEXT_PUBLIC_SITE_URL=
+
+SMS_PROVIDER_API_URL= SMS_PROVIDER_API_KEY= SMS_SENDER_ID=
+
+RESEND_API_KEY=
+
+WHATSAPP_NUMBER=
+
+Never hardcode credentials.
+
+Never expose private keys in browser bundles.
+
+19. VERCEL DEPLOYMENT
+
+Ensure complete Vercel compatibility.
+
+Provide deployment instructions:
+
+Create Supabase project.
+Configure Supabase database.
+Run migrations.
+Configure RLS.
+Configure Supabase Authentication.
+Configure Storage buckets.
+Configure authentication redirect URLs.
+Add environment variables.
+Connect GitHub.
+Deploy to Vercel.
+Configure custom domain.
+Configure production URLs.
+Configure SMS gateway.
+Test production booking workflow.
+
+Ensure:
+
+npm install npm run build
+
+works without errors.
+
+Do not depend on persistent local filesystem storage or unsupported long-running processes in Vercel serverless functions.
+
+Use an appropriate external scheduler or background job service for scheduled SMS reminders.
+
+20. TESTING & QUALITY ASSURANCE
+
+Implement:
+
+Unit Tests
+Booking validation
+Date validation
+Pricing calculations
+Payment calculations
+Invoice calculations
+Authorization utilities
+Integration Tests
+Supabase queries
+Booking submission
+Booking conflict handling
+Service management
+Payment recording
+Notification creation
+Admin authorization
+RLS policies
+End-to-End Tests
+Customer booking workflow
+Admin login
+Booking confirmation
+Booking cancellation
+Calendar management
+Invoice generation
+Payment recording
+Service creation
+Website settings updates
+
+Use:
+
+Vitest
+React Testing Library
+Playwright
+
+Fix TypeScript, ESLint, build and runtime errors.
+
+Do not leave placeholder buttons or non-functional interactions.
+
+21. FINAL EXECUTION REQUIREMENTS
+
+Strictly follow these instructions:
+
+Build a complete full-stack application.
+Do not stop at a homepage or UI prototype.
+All website text must be Bengali.
+All admin dashboard labels must be Bengali.
+Use SolaimanLipi for body text.
+Use Qayyum Book for headings when the font files are supplied.
+Use Premium Pink & Purple Theme.
+Use #FF8FD0 as the primary brand color.
+Build a fully functional customer booking system.
+Build an advanced booking calendar.
+Implement equipment availability management.
+Build a professional admin dashboard.
+Implement real Supabase integration.
+Implement PDF invoice generation.
+Implement advance and due payment tracking.
+Implement SMS notifications.
+Implement optional email notifications.
+Implement WhatsApp integration.
+Implement complete service management.
+Implement customer management.
+Implement review management.
+Implement dynamic website settings.
+Implement analytics and reports.
+Implement secure authentication.
+Implement proper RLS policies.
+Implement technical SEO.
+Optimize performance.
+Make the application mobile responsive.
+Ensure Vercel deployment compatibility.
+Never expose sensitive credentials.
+Never use fake production data.
+Never claim unimplemented functionality works.
+22. DEVELOPMENT EXECUTION PLAN
+
+Develop the application in the following phases.
+
+PHASE 1: Project initialization, architecture, design system, font configuration, theme and responsive layout.
+
+PHASE 2: Homepage, services, service details, gallery, about, reviews and contact pages.
+
+PHASE 3: Supabase schema, migrations, storage, authentication and RLS security.
+
+PHASE 4: Customer booking system and service availability management.
+
+PHASE 5: Advanced booking calendar with monthly, weekly, daily and agenda views.
+
+PHASE 6: Professional admin dashboard with analytics and charts.
+
+PHASE 7: Booking, customer, service and equipment management.
+
+PHASE 8: Invoice generation, PDF export and payment management.
+
+PHASE 9: SMS, email and WhatsApp notification integration.
+
+PHASE 10: Reports, CSV exports and website settings.
+
+PHASE 11: SEO, performance and accessibility optimization.
+
+PHASE 12: Security audit, automated testing, bug fixing and production build.
+
+PHASE 13: Vercel deployment documentation and production readiness.
+
+FINAL INSTRUCTION
+
+Start building the actual application now.
+
+First establish the project structure and design system.
+
+Then implement the complete working application phase by phase.
+
+Do not stop after producing an architecture document, plan, screenshot or visual mockup.
+
+Do not replace real backend functionality with mock data.
+
+If an external integration requires credentials, implement the complete integration structure and provide clear configuration instructions.
+
+After every major phase, verify that the application builds and existing functionality continues to work.
+
+Prioritize:
+
+Functional completeness
+Security
+Reliability
+Performance
+Premium Bengali UI/UX
+Maintainable architecture
+
+The final result should be a professional, premium, production-oriented Bengali Event Decoration & Rental Business Management Platform, ready for Supabase and Vercel deployment.

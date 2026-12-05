@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import PDFDocument from 'pdfkit';
 import {
   formatBDT,
   formatBengaliDate,
@@ -31,11 +30,13 @@ function resolveBengaliFont(bold = false): string | null {
   return null;
 }
 
-export function generateInvoicePdfBuffer(params: {
+export async function generateInvoicePdfBuffer(params: {
   invoice: Invoice;
   payments: Payment[];
   settings: WebsiteSettings;
 }): Promise<Buffer> {
+  const pdfkitMod = (await import('pdfkit')) as { default?: new (opts?: Record<string, unknown>) => any };
+  const PDFDocument = (pdfkitMod.default ?? pdfkitMod) as new (opts?: Record<string, unknown>) => any;
   return new Promise((resolve, reject) => {
     try {
       const doc = new PDFDocument({ size: 'A4', margin: 42 });
