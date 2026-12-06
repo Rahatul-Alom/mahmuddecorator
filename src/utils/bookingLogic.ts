@@ -3,23 +3,34 @@ import type { CalendarDayStatus, PaymentStatus } from '../types';
 
 export const bdPhoneRegex = /^(?:\+?88)?01[3-9]\d{8}$/;
 
+/** সত্যিকারের ক্যালেন্ডার তারিখ কিনা (যেমন ২০২৬-০২-৩১ অবৈধ) */
+export function isValidISODate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  if (y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1) return false;
+  return d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+export const isoDateField = (msg: string) => z.string().refine(isValidISODate, msg);
+export const hhmmField = (msg: string) => z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, msg);
+
 export const bookingInputSchema = z
   .object({
-    service_id: z.string().min(1, 'অনুগ্রহ করে একটি সার্ভিস নির্বাচন করুন'),
-    package_id: z.string().nullable().optional(),
-    event_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'সঠিক শুরুর তারিখ নির্বাচন করুন'),
-    end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'সঠিক শেষ তারিখ নির্বাচন করুন').optional(),
+    service_id: z.string().min(1, 'অনুগ্রহ করে একটি সার্ভিস নির্বাচন করুন').max(100),
+    package_id: z.string().max(100).nullable().optional(),
+    event_date: isoDateField('সঠিক শুরুর তারিখ নির্বাচন করুন'),
+    end_date: isoDateField('সঠিক শেষ তারিখ নির্বাচন করুন').optional(),
     start_time: z.string().regex(/^\d{2}:\d{2}$/, 'শুরুর সময় নির্বাচন করুন'),
     end_time: z.string().regex(/^\d{2}:\d{2}$/, 'শেষ হওয়ার সময় নির্বাচন করুন'),
-    event_type: z.string().min(2, 'ইভেন্টের ধরন লিখুন'),
-    venue: z.string().min(3, 'ইভেন্টের স্থান বা ভেন্যু উল্লেখ করুন'),
+    event_type: z.string().trim().min(2, 'ইভেন্টের ধরন লিখুন').max(100),
+    venue: z.string().trim().min(3, 'ইভেন্টের স্থান বা ভেন্যু উল্লেখ করুন').max(300),
     guest_count: z.coerce
       .number()
       .int('অতিথির সংখ্যা পূর্ণসংখ্যা হতে হবে')
       .min(10, 'অতিথির সংখ্যা কমপক্ষে ১০ জন হতে হবে')
       .max(20000, 'অতিথির সংখ্যা সর্বোচ্চ ২০,০০০ হতে পারে'),
     additional_notes: z.string().max(1000, 'অতিরিক্ত তথ্য সর্বোচ্চ ১০০০ অক্ষরের মধ্যে হতে হবে').optional().default(''),
-    customer_name: z.string().min(2, 'আপনার পূর্ণ নাম লিখুন').max(120),
+    customer_name: z.string().trim().min(2, 'আপনার পূর্ণ নাম লিখুন').max(120),
     customer_phone: z
       .string()
       .trim()
@@ -38,10 +49,11 @@ export const bookingInputSchema = z
     custom_items: z
       .array(
         z.object({
-          product_id: z.string().min(1),
+          product_id: z.string().min(1).max(100),
           quantity: z.coerce.number().int().min(1).max(10000),
         })
       )
+      .max(100, 'একসাথে সর্বোচ্চ ১০০টি আইটেম নির্বাচন করা যাবে')
       .optional()
       .default([]),
   })
@@ -69,8 +81,8 @@ export const paymentInputSchema = z.object({
 
 export const reviewInputSchema = z.object({
   customer_name: z.string().min(2, 'আপনার নাম লিখুন').max(100),
-  event_category_bn: z.string().min(2, 'ইভেন্টের ধরন নির্বাচন করুন'),
-  service_id: z.string().nullable().optional(),
+  event_category_bn: z.string().min(2, 'ইভেন্টের ধরন নির্বাচন করুন').max(100),
+  service_id: z.string().max(100).nullable().optional(),
   rating: z.coerce.number().int().min(1, 'রেটিং ১ থেকে ৫ এর মধ্যে দিন').max(5),
   comment_bn: z.string().min(10, 'অনুগ্রহ করে কমপক্ষে ১০ অক্ষরের মতামত লিখুন').max(1000),
 });
@@ -87,12 +99,16 @@ export function isPastDate(dateStr: string, referenceTodayStr?: string): boolean
   return dateStr < today;
 }
 
-export function getTodayISO(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+const dhakaDateFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Dhaka',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** আজকের তারিখ (YYYY-MM-DD) — সবসময় বাংলাদেশ সময় (Asia/Dhaka) অনুযায়ী, সার্ভার যে টাইমজোনেই চলুক */
+export function getTodayISO(date: Date = new Date()): string {
+  return dhakaDateFormatter.format(date);
 }
 
 export function timeToMinutes(hhmm: string): number {

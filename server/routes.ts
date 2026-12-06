@@ -1,16 +1,22 @@
 import express from 'express';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import { db, uid } from './db';
 import {
   authenticateAdmin,
+  clearLoginFailures,
+  clearSessionCookie,
   getAuthStatus,
+  isLoginLocked,
   rateLimit,
+  recordLoginFailure,
   requireAdmin,
+  setSessionCookie,
   setupFirstAdmin,
+  signSessionToken,
+  validatePasswordStrength,
   type AuthedRequest,
 } from './auth';
 import { dispatchNotification, retryNotificationLog } from './notifications';
@@ -21,9 +27,13 @@ import {
   checkEquipmentConflicts,
   computeDayAvailabilityStatus,
   contactInputSchema,
+  bdPhoneRegex,
   expandDateRange,
   getTodayISO,
+  hhmmField,
+  isoDateField,
   isPastDate,
+  isValidISODate,
   paymentInputSchema,
   reviewInputSchema,
   timeRangesOverlap,
@@ -33,25 +43,52 @@ import type { Invoice, Payment, WebsiteSettings } from '../src/types';
 
 export const apiRouter = express.Router();
 
-function resolveUploadsDir(): string {
-  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
-  if (!isServerless) {
-    const localDir = path.resolve(process.cwd(), 'public/uploads');
-    try {
-      if (!fs.existsSync(localDir)) {
-        fs.mkdirSync(localDir, { recursive: true });
-      }
-      fs.accessSync(localDir, fs.constants.W_OK);
-      return localDir;
-    } catch {
-      // Fall back to OS temp directory when filesystem is read-only
-    }
+// Express 4 does not catch rejected promises from async handlers; an unhandled rejection
+// would crash the whole Node process. Wrap every async handler so errors reach the global handler.
+for (const method of ['get', 'post', 'put', 'patch', 'delete'] as const) {
+  const original = (apiRouter[method] as (...a: unknown[]) => unknown).bind(apiRouter);
+  (apiRouter as unknown as Record<string, unknown>)[method] = (routePath: unknown, ...handlers: unknown[]) =>
+    original(
+      routePath,
+      ...handlers.map((h) =>
+        typeof h === 'function' && h.constructor.name === 'AsyncFunction'
+          ? (req: express.Request, res: express.Response, next: express.NextFunction) =>
+              (h as (...a: unknown[]) => Promise<unknown>)(req, res, next).catch(next)
+          : h
+      )
+    );
+}
+
+type DispatchParams = Parameters<typeof dispatchNotification>[0];
+/** SMS/ইমেইল পাঠানো ব্যর্থ হলেও (বা গেটওয়ে ধীর হলেও) গ্রাহকের রেসপন্স আটকাবে না */
+function safeDispatch(params: DispatchParams): void {
+  dispatchNotification(params).catch((err) => console.error('[notification] dispatch failed:', err));
+}
+
+/** ইউনিক কোড (যেমন MDS-2026-483920) — সংঘর্ষ হলে পুনরায় চেষ্টা করে */
+function generateUniqueCode(prefix: string, table: 'bookings' | 'invoices', column: 'booking_code' | 'invoice_number'): string {
+  for (let i = 0; i < 20; i++) {
+    const code = `${prefix}-${new Date().getFullYear()}-${crypto.randomInt(100000, 1000000)}`;
+    const exists = db.prepare(`SELECT 1 FROM ${table} WHERE ${column} = ?`).get(code);
+    if (!exists) return code;
   }
-  const tmpDir = path.join(os.tmpdir(), 'mahmud-uploads');
-  if (!fs.existsSync(tmpDir)) {
-    fs.mkdirSync(tmpDir, { recursive: true });
-  }
-  return tmpDir;
+  throw new Error('ইউনিক কোড তৈরি করা যায়নি');
+}
+
+const safeImageUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => v.startsWith('/uploads/') || v.startsWith('/src/assets/') || /^https:\/\/[^\s]+$/i.test(v), 'ছবির লিংক সঠিক নয় (শুধু আপলোড করা ছবি বা https লিংক)');
+const httpUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), 'লিংকটি http:// বা https:// দিয়ে শুরু হতে হবে');
+
+const UPLOADS_DIR = path.resolve(process.cwd(), 'public/uploads');
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
 function recordAudit(adminEmail: string, actionBn: string, entityType: string, entityId: string, detailsBn = ''): void {
@@ -319,6 +356,10 @@ apiRouter.post('/reviews', rateLimit(10, 60_000), (req, res) => {
     return;
   }
   const { customer_name, event_category_bn, service_id, rating, comment_bn } = parsed.data;
+  if (service_id && !db.prepare('SELECT 1 FROM services WHERE id = ?').get(service_id)) {
+    res.status(400).json({ error: 'নির্বাচিত সার্ভিসটি পাওয়া যায়নি' });
+    return;
+  }
   const revId = uid('rev');
   const today = getTodayISO();
   db.prepare(
@@ -360,7 +401,11 @@ apiRouter.post('/contact', rateLimit(10, 60_000), (req, res) => {
 });
 
 // Public Calendar Availability (strictly no PII)
-apiRouter.get('/availability', (req, res) => {
+apiRouter.get('/availability', rateLimit(120, 60_000), (req, res) => {
+  if (typeof req.query.month === 'string' && req.query.month && !isValidISODate(`${req.query.month}-01`)) {
+    res.status(400).json({ error: 'মাসের ফরম্যাট সঠিক নয় (YYYY-MM)' });
+    return;
+  }
   const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month)
     ? req.query.month
     : getTodayISO().slice(0, 7);
@@ -442,13 +487,13 @@ apiRouter.get('/availability', (req, res) => {
   res.json({ month, serviceId, days });
 });
 
-apiRouter.post('/availability/check', (req, res) => {
+apiRouter.post('/availability/check', rateLimit(60, 60_000), (req, res) => {
   const schema = z.object({
-    service_id: z.string().min(1),
-    event_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    start_time: z.string().regex(/^\d{2}:\d{2}$/),
-    end_time: z.string().regex(/^\d{2}:\d{2}$/),
+    service_id: z.string().min(1).max(100),
+    event_date: isoDateField('সঠিক তারিখ দিন'),
+    end_date: isoDateField('সঠিক তারিখ দিন').optional(),
+    start_time: hhmmField('সঠিক সময় দিন'),
+    end_time: hhmmField('সঠিক সময় দিন'),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -483,10 +528,11 @@ apiRouter.post('/bookings', rateLimit(15, 60_000), async (req, res) => {
   const input = parsed.data;
   const effectiveEndDate = input.end_date && input.end_date >= input.event_date ? input.end_date : input.event_date;
   const bookingId = uid('bk');
-  const bookingCode = `MDS-${new Date().getFullYear()}-${crypto.randomInt(1000, 9999)}`;
-
+  let bookingCode = '';
+  
   try {
     db.exec('BEGIN IMMEDIATE');
+    bookingCode = generateUniqueCode('MDS', 'bookings', 'booking_code');
 
     const avail = checkDateTimeAvailability({
       serviceId: input.service_id,
@@ -600,11 +646,11 @@ apiRouter.post('/bookings', rateLimit(15, 60_000), async (req, res) => {
         input.venue.trim()
       );
     } else {
-      db.prepare("UPDATE customers SET full_name = ?, whatsapp = ?, updated_at = datetime('now') WHERE id = ?").run(
-        input.customer_name.trim(),
-        input.customer_whatsapp.replace(/^\+?88/, ''),
-        customerId
-      );
+      // শুধু ফোন নম্বর জানা থাকলেই অন্য কেউ বিদ্যমান কাস্টমারের নাম বদলাতে পারবে না;
+      // কেবল ফাঁকা তথ্য পূরণ করা হয় (নাম/হোয়াটসঅ্যাপ অ্যাডমিন সম্পাদনা করতে পারেন)
+      db.prepare(
+        "UPDATE customers SET whatsapp = COALESCE(NULLIF(whatsapp, ''), ?), email = COALESCE(NULLIF(email, ''), ?), updated_at = datetime('now') WHERE id = ?"
+      ).run(input.customer_whatsapp.replace(/^\+?88/, ''), input.customer_email || '', customerId);
     }
 
     db.prepare(
@@ -669,7 +715,7 @@ apiRouter.post('/bookings', rateLimit(15, 60_000), async (req, res) => {
     db.exec('COMMIT');
 
     // Dispatch notification outside transaction
-    await dispatchNotification({
+    safeDispatch({
       bookingId,
       recipientPhone: cleanPhone,
       recipientEmail: input.customer_email || undefined,
@@ -715,7 +761,12 @@ apiRouter.post('/bookings', rateLimit(15, 60_000), async (req, res) => {
 });
 
 // Public Booking Status Lookup (requires both bookingCode AND phone)
-apiRouter.get('/bookings/lookup', (req, res) => {
+apiRouter.get(
+  '/bookings/lookup',
+  rateLimit(8, 60_000, 'lookup-min'),
+  rateLimit(40, 60 * 60_000, 'lookup-hour'),
+  (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const code = typeof req.query.bookingCode === 'string' ? req.query.bookingCode.trim().toUpperCase() : '';
   const phone = typeof req.query.phone === 'string' ? req.query.phone.trim().replace(/^\+?88/, '') : '';
   if (!code || !phone) {
@@ -750,51 +801,82 @@ apiRouter.get('/bookings/lookup', (req, res) => {
     .all(String(row.id));
 
   res.json({ ...row, custom_items: customItems });
-});
+  }
+);
+
 
 // ==========================================
 // ADMIN AUTH ROUTES
 // ==========================================
 
-apiRouter.get('/admin/auth/status', (_req, res) => {
+apiRouter.get('/admin/auth/status', rateLimit(60, 60_000), (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.json(getAuthStatus());
 });
 
-apiRouter.post('/admin/auth/setup', rateLimit(10, 60_000), (req, res) => {
+apiRouter.post('/admin/auth/setup', rateLimit(5, 15 * 60_000), (req, res) => {
   const schema = z.object({
-    email: z.string().email('সঠিক ইমেইল দিন'),
-    full_name: z.string().min(2, 'পূর্ণ নাম লিখুন'),
-    password: z.string().min(6, 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'),
+    email: z.string().trim().email('সঠিক ইমেইল দিন').max(200),
+    full_name: z.string().trim().min(2, 'পূর্ণ নাম লিখুন').max(120),
+    password: z.string().max(200),
+    setup_key: z.string().min(1, 'সেটআপ কোড দিন').max(100),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'তথ্য সঠিক নয়' });
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'তথ্য সঠিক নয়' });
+    return;
+  }
+  const weak = validatePasswordStrength(parsed.data.password);
+  if (weak) {
+    res.status(400).json({ error: weak });
     return;
   }
   try {
-    const result = setupFirstAdmin(parsed.data.email, parsed.data.full_name, parsed.data.password);
+    const result = setupFirstAdmin(parsed.data.email, parsed.data.full_name, parsed.data.password, parsed.data.setup_key);
+    setSessionCookie(req, res, result.token);
     res.status(201).json(result);
   } catch (err) {
-    res.status(400).json({ error: err instanceof Error ? err.message : 'সেটআপ সম্পন্ন করা যায়নি' });
+    res.status(400).json({ error: err instanceof Error ? err.message : 'সেটআপ সম্পন্ন করা যায়নি' });
   }
 });
 
-apiRouter.post('/admin/auth/login', rateLimit(12, 60_000), (req, res) => {
+apiRouter.post('/admin/auth/login', rateLimit(20, 60_000), (req, res) => {
   const schema = z.object({
-    email: z.string().optional().default('admin@mahmuddecorator.com'),
-    password: z.string().min(1, 'পাসওয়ার্ড দিন'),
+    email: z.string().max(200).optional().default('admin@mahmuddecorator.com'),
+    password: z.string().min(1, 'পাসওয়ার্ড দিন').max(200),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'লগইন তথ্য দিন' });
     return;
   }
-  const result = authenticateAdmin(parsed.data.email, parsed.data.password);
-  if (!result) {
-    res.status(401).json({ error: 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়' });
+  const { email, password } = parsed.data;
+  if (isLoginLocked(req.ip, email)) {
+    res.setHeader('Retry-After', '900');
+    res.status(429).json({ error: 'অনেকবার ভুল চেষ্টা করা হয়েছে। নিরাপত্তার জন্য ১৫ মিনিট পর আবার চেষ্টা করুন' });
     return;
   }
+  const result = authenticateAdmin(email, password);
+  if (!result) {
+    recordLoginFailure(req.ip, email);
+    res.status(401).json({ error: 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়' });
+    return;
+  }
+  clearLoginFailures(req.ip, email);
+  setSessionCookie(req, res, result.token);
   res.json(result);
+});
+
+// পেজ রিফ্রেশের পরে HttpOnly কুকি থেকে সেশন পুনরুদ্ধার (শুধু GET; অন্য সাইট রেসপন্স পড়তে পারে না)
+apiRouter.get('/admin/auth/session', requireAdmin, (req: AuthedRequest, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const { adminId, email, fullName, role } = req.admin!;
+  res.json({ token: signSessionToken({ adminId, email, fullName, role }), admin: { adminId, email, fullName, role } });
+});
+
+apiRouter.post('/admin/auth/logout', (req, res) => {
+  clearSessionCookie(req, res);
+  res.json({ ok: true });
 });
 
 apiRouter.get('/admin/auth/me', requireAdmin, (req: AuthedRequest, res) => {
@@ -818,22 +900,22 @@ apiRouter.get('/admin/dashboard', (req, res) => {
     fromDate = today;
     toDate = today;
   } else if (range === '7d') {
-    fromDate = new Date(now.getTime() - 7 * 86400000).toISOString().slice(0, 10);
-    toDate = new Date(now.getTime() + 60 * 86400000).toISOString().slice(0, 10);
+    fromDate = getTodayISO(new Date(now.getTime() - 7 * 86400000));
+    toDate = getTodayISO(new Date(now.getTime() + 60 * 86400000));
   } else if (range === '30d') {
-    fromDate = new Date(now.getTime() - 30 * 86400000).toISOString().slice(0, 10);
-    toDate = new Date(now.getTime() + 90 * 86400000).toISOString().slice(0, 10);
+    fromDate = getTodayISO(new Date(now.getTime() - 30 * 86400000));
+    toDate = getTodayISO(new Date(now.getTime() + 90 * 86400000));
   } else if (range === 'this_month') {
     fromDate = `${today.slice(0, 7)}-01`;
     toDate = `${today.slice(0, 7)}-31`;
   } else if (range === 'last_month') {
-    const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const ym = d.toISOString().slice(0, 7);
+    const [ty, tm] = today.split('-').map(Number);
+    const ym = tm === 1 ? `${ty - 1}-12` : `${ty}-${String(tm - 1).padStart(2, '0')}`;
     fromDate = `${ym}-01`;
     toDate = `${ym}-31`;
   } else if (range === 'custom') {
-    if (typeof req.query.from === 'string' && req.query.from) fromDate = req.query.from;
-    if (typeof req.query.to === 'string' && req.query.to) toDate = req.query.to;
+    if (typeof req.query.from === 'string' && isValidISODate(req.query.from)) fromDate = req.query.from;
+    if (typeof req.query.to === 'string' && isValidISODate(req.query.to)) toDate = req.query.to;
   }
 
   const bookingStats = db
@@ -1058,15 +1140,15 @@ apiRouter.get('/admin/bookings/:id', (req, res) => {
 apiRouter.patch('/admin/bookings/:id', async (req: AuthedRequest, res) => {
   const schema = z.object({
     status: z.enum(['pending', 'confirmed', 'cancelled', 'rejected', 'completed']).optional(),
-    event_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    start_time: z.string().regex(/^\d{2}:\d{2}$/).optional(),
-    end_time: z.string().regex(/^\d{2}:\d{2}$/).optional(),
-    venue: z.string().min(2).optional(),
-    guest_count: z.coerce.number().int().min(1).optional(),
-    estimated_total: z.coerce.number().min(0).optional(),
-    internal_notes: z.string().optional(),
-    status_note_bn: z.string().optional(),
+    event_date: isoDateField('সঠিক তারিখ দিন').optional(),
+    end_date: isoDateField('সঠিক তারিখ দিন').optional(),
+    start_time: hhmmField('সঠিক সময় দিন').optional(),
+    end_time: hhmmField('সঠিক সময় দিন').optional(),
+    venue: z.string().trim().min(2).max(300).optional(),
+    guest_count: z.coerce.number().int().min(1).max(20000).optional(),
+    estimated_total: z.coerce.number().min(0).max(1_000_000_000).optional(),
+    internal_notes: z.string().max(2000).optional(),
+    status_note_bn: z.string().max(500).optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -1109,8 +1191,18 @@ apiRouter.patch('/admin/bookings/:id', async (req: AuthedRequest, res) => {
   try {
     db.exec('BEGIN IMMEDIATE');
 
-    // If confirming or rescheduling a confirmed booking, check availability & equipment!
-    if (newStatus === 'confirmed') {
+    // Availability is re-checked only when confirming or when the schedule changes.
+    // (Previously editing just the notes of a confirmed past booking returned a 409.)
+    const scheduleChanged =
+      newDate !== String(existing.event_date) ||
+      effectiveEndDate !== String(existing.end_date || existing.event_date) ||
+      newStart !== String(existing.start_time) ||
+      newEnd !== String(existing.end_time);
+    const statusChanged = newStatus !== existing.status;
+    const needsAvailabilityCheck =
+      (newStatus === 'confirmed' && (statusChanged || scheduleChanged)) || (newStatus === 'pending' && scheduleChanged);
+
+    if (needsAvailabilityCheck) {
       const avail = checkDateTimeAvailability({
         serviceId: String(existing.service_id),
         eventDate: newDate,
@@ -1124,6 +1216,9 @@ apiRouter.patch('/admin/bookings/:id', async (req: AuthedRequest, res) => {
         res.status(409).json({ error: avail.reason_bn });
         return;
       }
+    }
+
+    if (newStatus === 'confirmed' && (statusChanged || scheduleChanged)) {
 
       // Refresh equipment reservations for this booking
       db.prepare('DELETE FROM equipment_bookings WHERE booking_id = ?').run(String(existing.id));
@@ -1137,7 +1232,8 @@ apiRouter.patch('/admin/bookings/:id', async (req: AuthedRequest, res) => {
       for (const r of reqs) {
         insEq.run(uid('eb'), String(existing.id), r.equipment_id, r.quantity_required, newDate, effectiveEndDate, newStart, newEnd);
       }
-    } else if (newStatus === 'cancelled' || newStatus === 'rejected') {
+    } else if (newStatus === 'cancelled' || newStatus === 'rejected' || newStatus === 'pending') {
+      // Moving back to pending must also release the equipment (it used to stay reserved)
       db.prepare('DELETE FROM equipment_bookings WHERE booking_id = ?').run(String(existing.id));
     }
 
@@ -1186,7 +1282,7 @@ apiRouter.patch('/admin/bookings/:id', async (req: AuthedRequest, res) => {
     db.exec('COMMIT');
 
     if (newStatus !== existing.status && (newStatus === 'confirmed' || newStatus === 'cancelled' || newStatus === 'rejected')) {
-      await dispatchNotification({
+      safeDispatch({
         bookingId: String(existing.id),
         recipientPhone: String(existing.customer_phone),
         recipientEmail: String(existing.customer_email || '') || undefined,
@@ -1244,12 +1340,12 @@ apiRouter.get('/admin/calendar', (_req, res) => {
 
 apiRouter.post('/admin/availability', (req: AuthedRequest, res) => {
   const schema = z.object({
-    block_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'সঠিক তারিখ দিন'),
-    service_id: z.string().nullable().optional(),
+    block_date: isoDateField('সঠিক তারিখ দিন'),
+    service_id: z.string().max(100).nullable().optional(),
     is_full_day: z.boolean().default(true),
-    start_time: z.string().nullable().optional(),
-    end_time: z.string().nullable().optional(),
-    reason_bn: z.string().min(2, 'কারণ উল্লেখ করুন'),
+    start_time: hhmmField('সঠিক সময় দিন').nullable().optional(),
+    end_time: hhmmField('সঠিক সময় দিন').nullable().optional(),
+    reason_bn: z.string().trim().min(2, 'কারণ উল্লেখ করুন').max(300),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -1310,19 +1406,26 @@ apiRouter.get('/admin/customers/:id', (req, res) => {
 
 apiRouter.patch('/admin/customers/:id', (req: AuthedRequest, res) => {
   const schema = z.object({
-    full_name: z.string().min(2),
-    phone: z.string().min(8),
-    whatsapp: z.string().min(8),
-    email: z.string().optional().default(''),
-    address: z.string().optional().default(''),
-    internal_notes: z.string().optional().default(''),
+    full_name: z.string().trim().min(2).max(120),
+    phone: z.string().trim().regex(bdPhoneRegex, 'সঠিক বাংলাদেশি মোবাইল নম্বর দিন'),
+    whatsapp: z.string().trim().regex(bdPhoneRegex, 'সঠিক WhatsApp নম্বর দিন'),
+    email: z.union([z.literal(''), z.string().trim().email('সঠিক ইমেইল দিন')]).optional().default(''),
+    address: z.string().max(500).optional().default(''),
+    internal_notes: z.string().max(2000).optional().default(''),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'কাস্টমারের তথ্য সঠিক নয়' });
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'কাস্টমারের তথ্য সঠিক নয়' });
     return;
   }
   const d = parsed.data;
+  d.phone = d.phone.replace(/^\+?88/, '');
+  d.whatsapp = d.whatsapp.replace(/^\+?88/, '');
+  const dup = db.prepare('SELECT id FROM customers WHERE phone = ? AND id != ?').get(d.phone, req.params.id);
+  if (dup) {
+    res.status(409).json({ error: 'এই মোবাইল নম্বরটি অন্য একজন কাস্টমারের নামে আছে' });
+    return;
+  }
   db.prepare(
     `UPDATE customers SET full_name = ?, phone = ?, whatsapp = ?, email = ?, address = ?, internal_notes = ?, updated_at = datetime('now')
      WHERE id = ?`
@@ -1338,16 +1441,16 @@ apiRouter.get('/admin/services', (_req, res) => {
 
 apiRouter.post('/admin/services', (req: AuthedRequest, res) => {
   const schema = z.object({
-    category_id: z.string().min(1),
-    title_bn: z.string().min(3),
-    short_description_bn: z.string().min(5),
-    full_description_bn: z.string().min(10),
-    features_bn: z.array(z.string()).default([]),
-    starting_price: z.coerce.number().min(0),
+    category_id: z.string().min(1).max(100),
+    title_bn: z.string().trim().min(3, 'সার্ভিসের নাম কমপক্ষে ৩ অক্ষরের হতে হবে').max(200),
+    short_description_bn: z.string().trim().min(5, 'সংক্ষিপ্ত বিবরণ কমপক্ষে ৫ অক্ষরের হতে হবে').max(300),
+    full_description_bn: z.string().trim().min(10, 'বিস্তারিত বিবরণ কমপক্ষে ১০ অক্ষরের হতে হবে').max(5000),
+    features_bn: z.array(z.string().trim().max(200)).max(50).default([]),
+    starting_price: z.coerce.number().min(0).max(1_000_000_000),
     daily_capacity: z.coerce.number().int().min(1).max(20).default(2),
     is_featured: z.boolean().default(false),
     is_active: z.boolean().default(true),
-    image_url: z.string().optional(),
+    image_url: safeImageUrl.optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -1355,6 +1458,10 @@ apiRouter.post('/admin/services', (req: AuthedRequest, res) => {
     return;
   }
   const d = parsed.data;
+  if (!db.prepare('SELECT 1 FROM service_categories WHERE id = ?').get(d.category_id)) {
+    res.status(400).json({ error: 'নির্বাচিত ক্যাটাগরি পাওয়া যায়নি' });
+    return;
+  }
   const id = uid('srv');
   const slug = `service-${Date.now()}`;
   db.prepare(
@@ -1386,20 +1493,20 @@ apiRouter.post('/admin/services', (req: AuthedRequest, res) => {
 
 apiRouter.patch('/admin/services/:id', (req: AuthedRequest, res) => {
   const schema = z.object({
-    category_id: z.string().optional(),
-    title_bn: z.string().min(2).optional(),
-    short_description_bn: z.string().optional(),
-    full_description_bn: z.string().optional(),
-    features_bn: z.array(z.string()).optional(),
-    starting_price: z.coerce.number().min(0).optional(),
-    daily_capacity: z.coerce.number().int().min(1).optional(),
+    category_id: z.string().max(100).optional(),
+    title_bn: z.string().trim().min(3, 'সার্ভিসের নাম কমপক্ষে ৩ অক্ষরের হতে হবে').max(200).optional(),
+    short_description_bn: z.string().trim().min(5, 'সংক্ষিপ্ত বিবরণ কমপক্ষে ৫ অক্ষরের হতে হবে').max(300).optional(),
+    full_description_bn: z.string().trim().min(10, 'বিস্তারিত বিবরণ কমপক্ষে ১০ অক্ষরের হতে হবে').max(5000).optional(),
+    features_bn: z.array(z.string().trim().max(200)).max(50).optional(),
+    starting_price: z.coerce.number().min(0).max(1_000_000_000).optional(),
+    daily_capacity: z.coerce.number().int().min(1).max(20).optional(),
     is_featured: z.boolean().optional(),
     is_active: z.boolean().optional(),
-    image_url: z.string().optional(),
+    image_url: safeImageUrl.optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'সার্ভিস আপডেট তথ্য সঠিক নয়' });
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'সার্ভিস আপডেট তথ্য সঠিক নয়' });
     return;
   }
   const existing = db.prepare('SELECT * FROM services WHERE id = ?').get(req.params.id) as Record<string, unknown> | undefined;
@@ -1408,6 +1515,10 @@ apiRouter.patch('/admin/services/:id', (req: AuthedRequest, res) => {
     return;
   }
   const d = parsed.data;
+  if (d.category_id && !db.prepare('SELECT 1 FROM service_categories WHERE id = ?').get(d.category_id)) {
+    res.status(400).json({ error: 'নির্বাচিত ক্যাটাগরি পাওয়া যায়নি' });
+    return;
+  }
   db.prepare(
     `UPDATE services
      SET category_id = ?, title_bn = ?, short_description_bn = ?, full_description_bn = ?,
@@ -1434,23 +1545,28 @@ apiRouter.patch('/admin/services/:id', (req: AuthedRequest, res) => {
     ).run(uid('img'), req.params.id, d.image_url, String(d.title_bn ?? existing.title_bn));
   }
 
-  recordAudit(req.admin?.email ?? 'admin', 'সার্ভিস হালনাগাদ', 'services', req.params.id);
+  recordAudit(req.admin?.email ?? 'admin', 'সার্ভিস হালনাগাদ', 'services', req.params.id, String(d.title_bn ?? existing.title_bn));
   res.json({ ok: true });
 });
 
 apiRouter.delete('/admin/services/:id', (req: AuthedRequest, res) => {
+  const target = db.prepare('SELECT title_bn FROM services WHERE id = ?').get(req.params.id) as { title_bn: string } | undefined;
+  if (!target) {
+    res.status(404).json({ error: 'সার্ভিসটি আগেই মুছে ফেলা হয়েছে বা পাওয়া যায়নি' });
+    return;
+  }
   const hasBookings = db.prepare('SELECT COUNT(*) as c FROM bookings WHERE service_id = ?').get(req.params.id) as {
     c: number;
   };
   if (hasBookings.c > 0) {
     // Soft deactivate instead of breaking foreign keys
     db.prepare('UPDATE services SET is_active = 0 WHERE id = ?').run(req.params.id);
-    recordAudit(req.admin?.email ?? 'admin', 'সার্ভিস নিষ্ক্রিয় করা হয়েছে', 'services', req.params.id);
+    recordAudit(req.admin?.email ?? 'admin', 'সার্ভিস নিষ্ক্রিয় করা হয়েছে', 'services', req.params.id, target.title_bn);
     res.json({ ok: true, softDeactivated: true });
     return;
   }
   db.prepare('DELETE FROM services WHERE id = ?').run(req.params.id);
-  recordAudit(req.admin?.email ?? 'admin', 'সার্ভিস মুছে ফেলা হয়েছে', 'services', req.params.id);
+  recordAudit(req.admin?.email ?? 'admin', 'সার্ভিস মুছে ফেলা হয়েছে', 'services', req.params.id, target.title_bn);
   res.json({ ok: true });
 });
 
@@ -1493,6 +1609,10 @@ apiRouter.post('/admin/upload', (req: AuthedRequest, res) => {
     res.status(400).json({ error: 'শুধুমাত্র JPG, PNG বা WebP ছবি আপলোড করা যাবে' });
     return;
   }
+  if (parsed.data.dataBase64.length > 4.2 * 1024 * 1024 || !/^[A-Za-z0-9+/=\s]+$/.test(parsed.data.dataBase64)) {
+    res.status(400).json({ error: 'ছবির ফাইল সঠিক নয় অথবা আকার ৩ মেগাবাইটের বেশি' });
+    return;
+  }
   const buf = Buffer.from(parsed.data.dataBase64, 'base64');
   if (buf.length > 3 * 1024 * 1024) {
     res.status(400).json({ error: 'ছবির আকার সর্বোচ্চ ৩ মেগাবাইট হতে পারবে' });
@@ -1506,17 +1626,10 @@ apiRouter.post('/admin/upload', (req: AuthedRequest, res) => {
     res.status(400).json({ error: 'অবৈধ ছবির ফাইল ফরম্যাট' });
     return;
   }
-  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
-  if (isServerless) {
-    res.status(201).json({ url: `data:${parsed.data.mimeType};base64,${buf.toString('base64')}` });
-    return;
-  }
-
-  const uploadsDir = resolveUploadsDir();
   const ext = isJpeg ? '.jpg' : isPng ? '.png' : '.webp';
   const safeName = `srv-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
-  const targetPath = path.resolve(uploadsDir, safeName);
-  if (!targetPath.startsWith(uploadsDir + path.sep)) {
+  const targetPath = path.resolve(UPLOADS_DIR, safeName);
+  if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
     res.status(400).json({ error: 'অবৈধ ফাইল পাথ' });
     return;
   }
@@ -1736,9 +1849,9 @@ apiRouter.get('/admin/invoices', (_req, res) => {
 apiRouter.post('/admin/invoices', async (req: AuthedRequest, res) => {
   const schema = z.object({
     booking_id: z.string().min(1),
-    additional_charges: z.coerce.number().min(0).default(0),
-    discount: z.coerce.number().min(0).default(0),
-    notes_bn: z.string().optional().default(''),
+    additional_charges: z.coerce.number().min(0).max(1_000_000_000).default(0),
+    discount: z.coerce.number().min(0).max(1_000_000_000).default(0),
+    notes_bn: z.string().max(1000).optional().default(''),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -1796,7 +1909,7 @@ apiRouter.post('/admin/invoices', async (req: AuthedRequest, res) => {
   }
 
   const invId = uid('inv');
-  const invNo = `INV-${new Date().getFullYear()}-${crypto.randomInt(1000, 9999)}`;
+  const invNo = generateUniqueCode('INV', 'invoices', 'invoice_number');
   const calc = calculateInvoiceTotals({
     servicePrice: Number(booking.estimated_total),
     additionalCharges: parsed.data.additional_charges,
@@ -1826,7 +1939,7 @@ apiRouter.post('/admin/invoices', async (req: AuthedRequest, res) => {
 
   recordAudit(req.admin?.email ?? 'admin', 'নতুন ইনভয়েস তৈরি', 'invoices', invId, `${invNo} (${booking.booking_code})`);
 
-  await dispatchNotification({
+  safeDispatch({
     bookingId: String(booking.id),
     recipientPhone: String(booking.customer_phone),
     recipientEmail: String(booking.customer_email || '') || undefined,
@@ -1906,6 +2019,27 @@ apiRouter.post('/admin/payments', async (req: AuthedRequest, res) => {
 
   try {
     db.exec('BEGIN IMMEDIATE');
+
+    const priorPayments = db
+      .prepare('SELECT amount, payment_type FROM payments WHERE invoice_id = ?')
+      .all(String(inv.id)) as Array<{ amount: number; payment_type: 'advance' | 'partial' | 'final' | 'refund' }>;
+    const before = calculateInvoiceTotals({
+      servicePrice: Number(inv.service_price),
+      additionalCharges: Number(inv.additional_charges),
+      discount: Number(inv.discount),
+      payments: priorPayments,
+    });
+    if (d.payment_type === 'refund' && d.amount > before.paidAmount + 0.001) {
+      db.exec('ROLLBACK');
+      res.status(400).json({ error: `ফেরতের পরিমাণ এখন পর্যন্ত গৃহীত পেমেন্ট (${formatBDT(before.paidAmount)}) এর বেশি হতে পারে না` });
+      return;
+    }
+    if (d.payment_type !== 'refund' && d.amount > before.dueAmount + 0.001) {
+      db.exec('ROLLBACK');
+      res.status(400).json({ error: `পেমেন্টের পরিমাণ বকেয়া (${formatBDT(before.dueAmount)}) এর বেশি হতে পারে না` });
+      return;
+    }
+
     db.prepare(
       `INSERT INTO payments (id, invoice_id, booking_id, amount, payment_type, payment_method, reference, notes_bn)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
@@ -1946,7 +2080,7 @@ apiRouter.post('/admin/payments', async (req: AuthedRequest, res) => {
 
     db.exec('COMMIT');
 
-    await dispatchNotification({
+    safeDispatch({
       bookingId: String(inv.booking_id),
       recipientPhone: String(inv.customer_phone),
       recipientEmail: String(inv.customer_email || '') || undefined,
@@ -2065,8 +2199,8 @@ apiRouter.patch('/admin/notification-templates/:id', (req: AuthedRequest, res) =
 
 // Reports
 apiRouter.get('/admin/reports', (req, res) => {
-  const from = typeof req.query.from === 'string' && req.query.from ? req.query.from : '2000-01-01';
-  const to = typeof req.query.to === 'string' && req.query.to ? req.query.to : '2099-12-31';
+  const from = typeof req.query.from === 'string' && isValidISODate(req.query.from) ? req.query.from : '2000-01-01';
+  const to = typeof req.query.to === 'string' && isValidISODate(req.query.to) ? req.query.to : '2099-12-31';
   const status = typeof req.query.status === 'string' ? req.query.status : 'all';
   const serviceId = typeof req.query.serviceId === 'string' ? req.query.serviceId : 'all';
 
@@ -2119,16 +2253,16 @@ apiRouter.put('/admin/settings', (req: AuthedRequest, res) => {
       .string()
       .trim()
       .max(500)
-      .refine((v) => !v || v.startsWith('/') || /^https?:\/\//i.test(v), 'লোগো ইউআরএল সঠিক নয়')
+      .refine((v) => !v || (v.startsWith('/') && !v.startsWith('//')) || /^https:\/\//i.test(v), 'লোগো ইউআরএল সঠিক নয়')
       .optional()
       .default('/logo.svg'),
     primary_phone: z.string().min(6),
     whatsapp_number: z.string().min(6),
     email: z.string().email(),
     address_bn: z.string().min(4),
-    google_maps_url: z.string().url().or(z.literal('')),
-    facebook_url: z.string().url().or(z.literal('')),
-    instagram_url: z.string().url().or(z.literal('')),
+    google_maps_url: httpUrl,
+    facebook_url: httpUrl,
+    instagram_url: httpUrl,
     business_hours_bn: z.string().min(3),
     footer_text_bn: z.string().min(3),
     seo_title_bn: z.string().min(3),

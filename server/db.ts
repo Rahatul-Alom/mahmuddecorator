@@ -1,181 +1,26 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 
-export interface StatementLike {
-  run: (...params: unknown[]) => unknown;
-  get: (...params: unknown[]) => Record<string, unknown> | undefined;
-  all: (...params: unknown[]) => Record<string, unknown>[];
+const DATA_DIR = path.resolve(process.cwd(), 'data');
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-export interface DatabaseLike {
-  exec: (sql: string) => void;
-  prepare: (sql: string) => StatementLike;
-}
+const DB_PATH = path.join(DATA_DIR, 'mahmud.db');
+export const db = new DatabaseSync(DB_PATH);
 
-function resolveWritableDataDir(): string {
-  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
-  if (!isServerless) {
-    const localDir = path.resolve(process.cwd(), 'data');
-    try {
-      if (!fs.existsSync(localDir)) {
-        fs.mkdirSync(localDir, { recursive: true });
-      }
-      fs.accessSync(localDir, fs.constants.W_OK);
-      return localDir;
-    } catch {
-      // Fall back to OS temp directory when deployment filesystem is read-only
-    }
-  }
-  const tmpDir = path.join(os.tmpdir(), 'mahmud-data');
-  if (!fs.existsSync(tmpDir)) {
-    fs.mkdirSync(tmpDir, { recursive: true });
-  }
-  return tmpDir;
-}
-
-let dbImpl: DatabaseLike | null = null;
-let initPromise: Promise<void> | null = null;
-
-function requireDb(): DatabaseLike {
-  if (!dbImpl) {
-    throw new Error('Database not initialized. Call initDatabase() first.');
-  }
-  return dbImpl;
-}
-
-export const db: DatabaseLike = {
-  exec(sql: string) {
-    requireDb().exec(sql);
-  },
-  prepare(sql: string) {
-    return requireDb().prepare(sql);
-  },
-};
+db.exec('PRAGMA foreign_keys = ON;');
+db.exec('PRAGMA journal_mode = WAL;');
 
 export function uid(prefix = ''): string {
   const id = crypto.randomUUID();
   return prefix ? `${prefix}-${id}` : id;
 }
 
-async function openDatabase(): Promise<{ impl: DatabaseLike; isSqlJs: boolean; persist?: () => void }> {
-  const dataDir = resolveWritableDataDir();
-  const dbPath = path.join(dataDir, 'mahmud.db');
-
-  try {
-    const sqliteMod = await import('node:sqlite');
-    if (sqliteMod?.DatabaseSync) {
-      const nativeDb = new sqliteMod.DatabaseSync(dbPath);
-      nativeDb.exec('PRAGMA foreign_keys = ON;');
-      try {
-        nativeDb.exec('PRAGMA journal_mode = WAL;');
-      } catch {
-        // Ignore WAL mode failure on ephemeral/serverless filesystems
-      }
-      return {
-        impl: nativeDb as unknown as DatabaseLike,
-        isSqlJs: false,
-      };
-    }
-  } catch {
-    // Fall back to pure-JS sql.js when node:sqlite is unavailable (e.g. Node 20 on Vercel)
-  }
-
-  const sqlJsMod = (await import('sql.js/dist/sql-asm.js')) as {
-    default?: (cfg?: Record<string, unknown>) => Promise<{
-      Database: new (data?: ArrayLike<number>) => {
-        exec: (sql: string) => unknown;
-        prepare: (sql: string) => {
-          bind: (params?: unknown[]) => boolean;
-          step: () => boolean;
-          getAsObject: () => Record<string, unknown>;
-          run: (params?: unknown[]) => unknown;
-          free: () => void;
-        };
-        export: () => Uint8Array;
-      };
-    }>;
-  };
-
-  const initSqlJs = sqlJsMod.default ?? (sqlJsMod as unknown as NonNullable<typeof sqlJsMod.default>);
-  const SQL = await initSqlJs();
-  const existingBytes = fs.existsSync(dbPath) ? fs.readFileSync(dbPath) : undefined;
-  const sqlDb = new SQL.Database(existingBytes);
-
-  let txDepth = 0;
-  const persist = () => {
-    try {
-      fs.writeFileSync(dbPath, Buffer.from(sqlDb.export()));
-    } catch {
-      // Ignore transient disk write errors
-    }
-  };
-
-  const toSqlParams = (params: unknown[]): unknown[] =>
-    params.map((p) => (p === undefined ? null : p));
-
-  const impl: DatabaseLike = {
-    exec(sql: string) {
-      if (/\bBEGIN\b/i.test(sql)) txDepth++;
-      sqlDb.exec(sql);
-      if (/\b(COMMIT|ROLLBACK)\b/i.test(sql)) {
-        txDepth = Math.max(0, txDepth - 1);
-        if (txDepth === 0) persist();
-      } else if (txDepth === 0 && /\b(CREATE|INSERT|UPDATE|DELETE|ALTER|DROP)\b/i.test(sql)) {
-        persist();
-      }
-    },
-    prepare(sql: string): StatementLike {
-      return {
-        run(...params: unknown[]) {
-          const stmt = sqlDb.prepare(sql);
-          try {
-            stmt.run(toSqlParams(params));
-          } finally {
-            stmt.free();
-          }
-          if (txDepth === 0) persist();
-        },
-        get(...params: unknown[]) {
-          const stmt = sqlDb.prepare(sql);
-          try {
-            stmt.bind(toSqlParams(params));
-            if (!stmt.step()) return undefined;
-            return stmt.getAsObject();
-          } finally {
-            stmt.free();
-          }
-        },
-        all(...params: unknown[]) {
-          const stmt = sqlDb.prepare(sql);
-          const rows: Record<string, unknown>[] = [];
-          try {
-            stmt.bind(toSqlParams(params));
-            while (stmt.step()) {
-              rows.push(stmt.getAsObject());
-            }
-            return rows;
-          } finally {
-            stmt.free();
-          }
-        },
-      };
-    },
-  };
-
-  impl.exec('PRAGMA foreign_keys = ON;');
-  return { impl, isSqlJs: true, persist };
-}
-
-export async function initDatabase(): Promise<void> {
-  if (initPromise) {
-    return initPromise;
-  }
-  initPromise = (async () => {
-    const opened = await openDatabase();
-    dbImpl = opened.impl;
-    db.exec(`
+export function initDatabase(): void {
+  db.exec(`
     CREATE TABLE IF NOT EXISTS profiles (
       id TEXT PRIMARY KEY,
       full_name TEXT NOT NULL,
@@ -499,16 +344,11 @@ export async function initDatabase(): Promise<void> {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_booking_custom_items_booking ON booking_custom_items(booking_id);
-    `);
+  `);
 
-    ensureSchemaColumns();
-    seedInitialData();
-    seedCustomProducts();
-    if (opened.isSqlJs && opened.persist) {
-      opened.persist();
-    }
-  })();
-  return initPromise;
+  ensureSchemaColumns();
+  seedInitialData();
+  seedCustomProducts();
 }
 
 function ensureSchemaColumns(): void {
@@ -970,265 +810,271 @@ function seedInitialData(): void {
     insertGal.run(uid('gal'), g.title, g.cat, g.key, g.img, g.loc, idx + 1);
   });
 
-  // Customers, Bookings, Invoices, Payments (Real data for analytics & demo)
-  const today = new Date();
-  const customers = [
-    { id: 'cust-1', name: 'তানভীর আহমেদ চৌধুরী', phone: '01712345678', wa: '01712345678', email: 'tanvir@example.com', addr: 'বাড়ি ১২, রোড ৪, বনানী, ঢাকা' },
-    { id: 'cust-2', name: 'সাদিয়া আফরিন মিম', phone: '01819876543', wa: '01819876543', email: 'sadia@example.com', addr: 'সেক্টর ৭, উত্তরা, ঢাকা' },
-    { id: 'cust-3', name: 'রাশেদুল ইসলাম (এপেক্স কর্পোরেশন)', phone: '01911223344', wa: '01911223344', email: 'rashed@apexbd.com', addr: 'মতিঝিল বাণিজ্যিক এলাকা, ঢাকা' },
-    { id: 'cust-4', name: 'মাহবুবুর রহমান', phone: '01615445566', wa: '01615445566', email: '', addr: 'মিরপুর ডিওএইচএস, ঢাকা' },
-    { id: 'cust-5', name: 'ফারহানা ইয়াসমিন', phone: '01755667788', wa: '01755667788', email: 'farhana@example.com', addr: 'ধানমন্ডি ৯/এ, ঢাকা' },
-  ];
-  const insertCust = db.prepare(`
-    INSERT INTO customers (id, full_name, phone, whatsapp, email, address)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `);
-  for (const c of customers) {
-    insertCust.run(c.id, c.name, c.phone, c.wa, c.email, c.addr);
-  }
-
-  const bookingsSeed = [
-    {
-      id: 'bk-seed-1',
-      code: 'MDS-2026-1001',
-      custId: 'cust-1',
-      srvId: 'srv-wedding-royal',
-      pkgId: 'pkg-wedding-royal',
-      date: addDaysISO(today, 4),
-      start: '17:00',
-      end: '23:00',
-      type: 'বিবাহ ও রিসেপশন',
-      venue: 'সেনা মালঞ্চ, ঢাকা ক্যান্টনমেন্ট',
-      guests: 500,
-      total: 85000,
-      status: 'confirmed',
-      paid: 40000,
-      method: 'bkash',
-      ptype: 'advance',
-      invNo: 'INV-2026-1001',
-    },
-    {
-      id: 'bk-seed-2',
-      code: 'MDS-2026-1002',
-      custId: 'cust-2',
-      srvId: 'srv-floral-gate',
-      pkgId: 'pkg-floral-garden',
-      date: addDaysISO(today, 7),
-      start: '18:00',
-      end: '23:00',
-      type: 'গায়ে হলুদ',
-      venue: 'উত্তরা লেকভিউ কমিউনিটি হল',
-      guests: 300,
-      total: 48000,
-      status: 'pending',
-      paid: 0,
-      method: 'cash',
-      ptype: 'advance',
-      invNo: null,
-    },
-    {
-      id: 'bk-seed-3',
-      code: 'MDS-2026-1003',
-      custId: 'cust-3',
-      srvId: 'srv-corporate-gala',
-      pkgId: 'pkg-corp-gala',
-      date: addDaysISO(today, -12),
-      start: '10:00',
-      end: '18:00',
-      type: 'কর্পোরেট বার্ষিক সম্মেলন',
-      venue: 'ইন্টারন্যাশনাল কনভেনশন সিটি বসুন্ধরা',
-      guests: 400,
-      total: 75000,
-      status: 'completed',
-      paid: 75000,
-      method: 'bank_transfer',
-      ptype: 'final',
-      invNo: 'INV-2026-1002',
-    },
-    {
-      id: 'bk-seed-4',
-      code: 'MDS-2026-1004',
-      custId: 'cust-4',
-      srvId: 'srv-pro-sound',
-      pkgId: 'pkg-sound-concert',
-      date: addDaysISO(today, -5),
-      start: '16:00',
-      end: '22:30',
-      type: 'সাংস্কৃতিক সন্ধ্যা ও মেহেদি',
-      venue: 'মিরপুর ডিওএইচএস কনভেনশন সেন্টার',
-      guests: 600,
-      total: 65000,
-      status: 'completed',
-      paid: 65000,
-      method: 'nagad',
-      ptype: 'final',
-      invNo: 'INV-2026-1003',
-    },
-    {
-      id: 'bk-seed-5',
-      code: 'MDS-2026-1005',
-      custId: 'cust-5',
-      srvId: 'srv-catering-royal',
-      pkgId: 'pkg-cat-royal',
-      date: addDaysISO(today, 12),
-      start: '13:00',
-      end: '17:00',
-      type: 'বৌভাত মধ্যাহ্নভোজ',
-      venue: 'ধানমন্ডি অফিসার্স ক্লাব',
-      guests: 320,
-      total: 165000,
-      status: 'confirmed',
-      paid: 60000,
-      method: 'cash',
-      ptype: 'advance',
-      invNo: 'INV-2026-1004',
-    },
-  ];
-
-  const insertBk = db.prepare(`
-    INSERT INTO bookings (
-      id, booking_code, customer_id, service_id, package_id, event_date, end_date,
-      start_time, end_time, event_type, venue, guest_count, estimated_total, status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  const insertHist = db.prepare(`
-    INSERT INTO booking_status_history (id, booking_id, old_status, new_status, changed_by, note_bn)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `);
-  const insertInv = db.prepare(`
-    INSERT INTO invoices (
-      id, invoice_number, booking_id, customer_id, service_price, additional_charges,
-      discount, total_amount, paid_amount, due_amount, payment_status
-    ) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)
-  `);
-  const insertPay = db.prepare(`
-    INSERT INTO payments (id, invoice_id, booking_id, amount, payment_type, payment_method, reference, notes_bn)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  for (const b of bookingsSeed) {
-    insertBk.run(
-      b.id,
-      b.code,
-      b.custId,
-      b.srvId,
-      b.pkgId,
-      b.date,
-      b.date,
-      b.start,
-      b.end,
-      b.type,
-      b.venue,
-      b.guests,
-      b.total,
-      b.status
-    );
-    insertHist.run(uid('hist'), b.id, null, 'pending', 'customer', 'অনলাইন বুকিং আবেদন জমা হয়েছে');
-    if (b.status !== 'pending') {
-      insertHist.run(uid('hist'), b.id, 'pending', b.status, 'admin', 'অ্যাডমিন কর্তৃক আপডেট');
+  // Demo customers / bookings / reviews are only seeded outside production
+  // (or when SEED_DEMO_DATA=true) so a real site never starts with fake reviews or fake revenue.
+  const seedDemo = process.env.SEED_DEMO_DATA === 'true' || process.env.NODE_ENV !== 'production';
+  if (seedDemo) {
+    // Customers, Bookings, Invoices, Payments (Real data for analytics & demo)
+    const today = new Date();
+    const customers = [
+      { id: 'cust-1', name: 'তানভীর আহমেদ চৌধুরী', phone: '01712345678', wa: '01712345678', email: 'tanvir@example.com', addr: 'বাড়ি ১২, রোড ৪, বনানী, ঢাকা' },
+      { id: 'cust-2', name: 'সাদিয়া আফরিন মিম', phone: '01819876543', wa: '01819876543', email: 'sadia@example.com', addr: 'সেক্টর ৭, উত্তরা, ঢাকা' },
+      { id: 'cust-3', name: 'রাশেদুল ইসলাম (এপেক্স কর্পোরেশন)', phone: '01911223344', wa: '01911223344', email: 'rashed@apexbd.com', addr: 'মতিঝিল বাণিজ্যিক এলাকা, ঢাকা' },
+      { id: 'cust-4', name: 'মাহবুবুর রহমান', phone: '01615445566', wa: '01615445566', email: '', addr: 'মিরপুর ডিওএইচএস, ঢাকা' },
+      { id: 'cust-5', name: 'ফারহানা ইয়াসমিন', phone: '01755667788', wa: '01755667788', email: 'farhana@example.com', addr: 'ধানমন্ডি ৯/এ, ঢাকা' },
+    ];
+    const insertCust = db.prepare(`
+      INSERT INTO customers (id, full_name, phone, whatsapp, email, address)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    for (const c of customers) {
+      insertCust.run(c.id, c.name, c.phone, c.wa, c.email, c.addr);
     }
 
-    // Reserve equipment for confirmed bookings
-    if (b.status === 'confirmed') {
-      const reqs = db.prepare('SELECT equipment_id, quantity_required FROM service_equipment WHERE service_id = ?').all(b.srvId) as Array<{ equipment_id: string; quantity_required: number }>;
-      const insEqBk = db.prepare(`
-        INSERT INTO equipment_bookings (id, booking_id, equipment_id, quantity_reserved, event_date, end_date, start_time, end_time)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      for (const r of reqs) {
-        insEqBk.run(uid('eb'), b.id, r.equipment_id, r.quantity_required, b.date, b.date, b.start, b.end);
+    const bookingsSeed = [
+      {
+        id: 'bk-seed-1',
+        code: 'MDS-2026-1001',
+        custId: 'cust-1',
+        srvId: 'srv-wedding-royal',
+        pkgId: 'pkg-wedding-royal',
+        date: addDaysISO(today, 4),
+        start: '17:00',
+        end: '23:00',
+        type: 'বিবাহ ও রিসেপশন',
+        venue: 'সেনা মালঞ্চ, ঢাকা ক্যান্টনমেন্ট',
+        guests: 500,
+        total: 85000,
+        status: 'confirmed',
+        paid: 40000,
+        method: 'bkash',
+        ptype: 'advance',
+        invNo: 'INV-2026-1001',
+      },
+      {
+        id: 'bk-seed-2',
+        code: 'MDS-2026-1002',
+        custId: 'cust-2',
+        srvId: 'srv-floral-gate',
+        pkgId: 'pkg-floral-garden',
+        date: addDaysISO(today, 7),
+        start: '18:00',
+        end: '23:00',
+        type: 'গায়ে হলুদ',
+        venue: 'উত্তরা লেকভিউ কমিউনিটি হল',
+        guests: 300,
+        total: 48000,
+        status: 'pending',
+        paid: 0,
+        method: 'cash',
+        ptype: 'advance',
+        invNo: null,
+      },
+      {
+        id: 'bk-seed-3',
+        code: 'MDS-2026-1003',
+        custId: 'cust-3',
+        srvId: 'srv-corporate-gala',
+        pkgId: 'pkg-corp-gala',
+        date: addDaysISO(today, -12),
+        start: '10:00',
+        end: '18:00',
+        type: 'কর্পোরেট বার্ষিক সম্মেলন',
+        venue: 'ইন্টারন্যাশনাল কনভেনশন সিটি বসুন্ধরা',
+        guests: 400,
+        total: 75000,
+        status: 'completed',
+        paid: 75000,
+        method: 'bank_transfer',
+        ptype: 'final',
+        invNo: 'INV-2026-1002',
+      },
+      {
+        id: 'bk-seed-4',
+        code: 'MDS-2026-1004',
+        custId: 'cust-4',
+        srvId: 'srv-pro-sound',
+        pkgId: 'pkg-sound-concert',
+        date: addDaysISO(today, -5),
+        start: '16:00',
+        end: '22:30',
+        type: 'সাংস্কৃতিক সন্ধ্যা ও মেহেদি',
+        venue: 'মিরপুর ডিওএইচএস কনভেনশন সেন্টার',
+        guests: 600,
+        total: 65000,
+        status: 'completed',
+        paid: 65000,
+        method: 'nagad',
+        ptype: 'final',
+        invNo: 'INV-2026-1003',
+      },
+      {
+        id: 'bk-seed-5',
+        code: 'MDS-2026-1005',
+        custId: 'cust-5',
+        srvId: 'srv-catering-royal',
+        pkgId: 'pkg-cat-royal',
+        date: addDaysISO(today, 12),
+        start: '13:00',
+        end: '17:00',
+        type: 'বৌভাত মধ্যাহ্নভোজ',
+        venue: 'ধানমন্ডি অফিসার্স ক্লাব',
+        guests: 320,
+        total: 165000,
+        status: 'confirmed',
+        paid: 60000,
+        method: 'cash',
+        ptype: 'advance',
+        invNo: 'INV-2026-1004',
+      },
+    ];
+
+    const insertBk = db.prepare(`
+      INSERT INTO bookings (
+        id, booking_code, customer_id, service_id, package_id, event_date, end_date,
+        start_time, end_time, event_type, venue, guest_count, estimated_total, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const insertHist = db.prepare(`
+      INSERT INTO booking_status_history (id, booking_id, old_status, new_status, changed_by, note_bn)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    const insertInv = db.prepare(`
+      INSERT INTO invoices (
+        id, invoice_number, booking_id, customer_id, service_price, additional_charges,
+        discount, total_amount, paid_amount, due_amount, payment_status
+      ) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)
+    `);
+    const insertPay = db.prepare(`
+      INSERT INTO payments (id, invoice_id, booking_id, amount, payment_type, payment_method, reference, notes_bn)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const b of bookingsSeed) {
+      insertBk.run(
+        b.id,
+        b.code,
+        b.custId,
+        b.srvId,
+        b.pkgId,
+        b.date,
+        b.date,
+        b.start,
+        b.end,
+        b.type,
+        b.venue,
+        b.guests,
+        b.total,
+        b.status
+      );
+      insertHist.run(uid('hist'), b.id, null, 'pending', 'customer', 'অনলাইন বুকিং আবেদন জমা হয়েছে');
+      if (b.status !== 'pending') {
+        insertHist.run(uid('hist'), b.id, 'pending', b.status, 'admin', 'অ্যাডমিন কর্তৃক আপডেট');
+      }
+
+      // Reserve equipment for confirmed bookings
+      if (b.status === 'confirmed') {
+        const reqs = db.prepare('SELECT equipment_id, quantity_required FROM service_equipment WHERE service_id = ?').all(b.srvId) as Array<{ equipment_id: string; quantity_required: number }>;
+        const insEqBk = db.prepare(`
+          INSERT INTO equipment_bookings (id, booking_id, equipment_id, quantity_reserved, event_date, end_date, start_time, end_time)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const r of reqs) {
+          insEqBk.run(uid('eb'), b.id, r.equipment_id, r.quantity_required, b.date, b.date, b.start, b.end);
+        }
+      }
+
+      if (b.invNo) {
+        const invId = uid('inv');
+        const due = Math.max(0, b.total - b.paid);
+        const pStatus = b.paid >= b.total ? 'paid' : b.paid > 0 ? 'partially_paid' : 'unpaid';
+        insertInv.run(invId, b.invNo, b.id, b.custId, b.total, b.total, b.paid, due, pStatus);
+        if (b.paid > 0) {
+          insertPay.run(
+            uid('pay'),
+            invId,
+            b.id,
+            b.paid,
+            b.ptype,
+            b.method,
+            `TXN-${b.code.slice(-4)}`,
+            b.ptype === 'advance' ? 'বুকিং কনফার্মেশন অগ্রিম পেমেন্ট' : 'চূড়ান্ত বিল পরিশোধ'
+          );
+        }
       }
     }
 
-    if (b.invNo) {
-      const invId = uid('inv');
-      const due = Math.max(0, b.total - b.paid);
-      const pStatus = b.paid >= b.total ? 'paid' : b.paid > 0 ? 'partially_paid' : 'unpaid';
-      insertInv.run(invId, b.invNo, b.id, b.custId, b.total, b.total, b.paid, due, pStatus);
-      if (b.paid > 0) {
-        insertPay.run(
-          uid('pay'),
-          invId,
-          b.id,
-          b.paid,
-          b.ptype,
-          b.method,
-          `TXN-${b.code.slice(-4)}`,
-          b.ptype === 'advance' ? 'বুকিং কনফার্মেশন অগ্রিম পেমেন্ট' : 'চূড়ান্ত বিল পরিশোধ'
-        );
-      }
+    // Unavailable block example
+    db.prepare(`
+      INSERT INTO availability (id, block_date, service_id, is_full_day, reason_bn)
+      VALUES (?, ?, NULL, 1, ?)
+    `).run(uid('avl'), addDaysISO(today, 15), 'সরকারি ছুটি ও বার্ষিক ইকুইপমেন্ট রক্ষণাবেক্ষণ');
+
+    // Reviews
+    const reviewsSeed = [
+      {
+        name: 'ডা. কামরুল হাসান',
+        cat: 'ওয়েডিং ডেকোরেশন',
+        srv: 'srv-wedding-royal',
+        rating: 5,
+        comment: 'আমার বোনের বিয়েতে মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিসের কাজ সত্যিই অসাধারণ ছিল। তাজা ফুলের স্টেজ আর আলোকসজ্জা সবার প্রশংসা কুড়িয়েছে।',
+        date: addDaysISO(today, -20),
+        approved: 1,
+      },
+      {
+        name: 'নুসরাত জাহান তিশা',
+        cat: 'ফ্লোরাল ডেকোরেশন এন্ড লাইটিং',
+        srv: 'srv-floral-gate',
+        rating: 5,
+        comment: 'গায়ে হলুদের মঞ্চ ও গেটের ফেয়ারি লাইট সাজানো একদম স্বপ্নের মতো হয়েছিল। তাদের টিম খুবই সময়নিষ্ঠ এবং আন্তরিক।',
+        date: addDaysISO(today, -14),
+        approved: 1,
+      },
+      {
+        name: 'ইঞ্জিনিয়ার সালাহউদ্দিন',
+        cat: 'কর্পোরেট এন্ড সোশাল ইভেন্টস',
+        srv: 'srv-corporate-gala',
+        rating: 5,
+        comment: 'আমাদের ৪০০ জনের কর্পোরেট সেমিনারে সাউন্ড ও স্টেজ ব্যবস্থাপনা নিখুঁত ছিল। কোনো টেকনিক্যাল ঝামেলা ছাড়াই প্রোগ্রাম শেষ হয়েছে।',
+        date: addDaysISO(today, -10),
+        approved: 1,
+      },
+      {
+        name: 'শামসুল আলম খান',
+        cat: 'প্রফেশনাল সাউন্ড এন্ড লাইটিং',
+        srv: 'srv-pro-sound',
+        rating: 5,
+        comment: 'লাইন অ্যারে সাউন্ড সিস্টেমের কোয়ালিটি ছিল দারুণ। বড় খোলা মাঠেও পেছনের সারির অতিথিরা স্পষ্ট শব্দ শুনতে পেয়েছেন।',
+        date: addDaysISO(today, -4),
+        approved: 1,
+      },
+      {
+        name: 'রোকেয়া বেগম',
+        cat: 'ক্যাটারিং সার্ভিস',
+        srv: 'srv-catering-royal',
+        rating: 4,
+        comment: 'বৌভাতের খাবারের মান এবং পরিবেশন কর্মীদের ব্যবহার অত্যন্ত ভালো ছিল। কাচ্চি ও রোস্ট অতিথিরা খুব পছন্দ করেছেন।',
+        date: addDaysISO(today, -2),
+        approved: 1,
+      },
+      {
+        name: 'জাহিদুল ইসলাম',
+        cat: 'পাবলিক এড্রেস সিস্টেম',
+        srv: 'srv-pa-system',
+        rating: 5,
+        comment: 'আমাদের এলাকায় বার্ষিক আয়োজনে পিএ সিস্টেম সার্ভিস সময়মতো পৌঁছে দিয়েছেন।',
+        date: addDaysISO(today, -1),
+        approved: 0,
+      },
+    ];
+    const insertRev = db.prepare(`
+      INSERT INTO reviews (id, customer_name, event_category_bn, service_id, rating, comment_bn, review_date, is_approved)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const r of reviewsSeed) {
+      insertRev.run(uid('rev'), r.name, r.cat, r.srv, r.rating, r.comment, r.date, r.approved);
     }
-  }
 
-  // Unavailable block example
-  db.prepare(`
-    INSERT INTO availability (id, block_date, service_id, is_full_day, reason_bn)
-    VALUES (?, ?, NULL, 1, ?)
-  `).run(uid('avl'), addDaysISO(today, 15), 'সরকারি ছুটি ও বার্ষিক ইকুইপমেন্ট রক্ষণাবেক্ষণ');
-
-  // Reviews
-  const reviewsSeed = [
-    {
-      name: 'ডা. কামরুল হাসান',
-      cat: 'ওয়েডিং ডেকোরেশন',
-      srv: 'srv-wedding-royal',
-      rating: 5,
-      comment: 'আমার বোনের বিয়েতে মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিসের কাজ সত্যিই অসাধারণ ছিল। তাজা ফুলের স্টেজ আর আলোকসজ্জা সবার প্রশংসা কুড়িয়েছে।',
-      date: addDaysISO(today, -20),
-      approved: 1,
-    },
-    {
-      name: 'নুসরাত জাহান তিশা',
-      cat: 'ফ্লোরাল ডেকোরেশন এন্ড লাইটিং',
-      srv: 'srv-floral-gate',
-      rating: 5,
-      comment: 'গায়ে হলুদের মঞ্চ ও গেটের ফেয়ারি লাইট সাজানো একদম স্বপ্নের মতো হয়েছিল। তাদের টিম খুবই সময়নিষ্ঠ এবং আন্তরিক।',
-      date: addDaysISO(today, -14),
-      approved: 1,
-    },
-    {
-      name: 'ইঞ্জিনিয়ার সালাহউদ্দিন',
-      cat: 'কর্পোরেট এন্ড সোশাল ইভেন্টস',
-      srv: 'srv-corporate-gala',
-      rating: 5,
-      comment: 'আমাদের ৪০০ জনের কর্পোরেট সেমিনারে সাউন্ড ও স্টেজ ব্যবস্থাপনা নিখুঁত ছিল। কোনো টেকনিক্যাল ঝামেলা ছাড়াই প্রোগ্রাম শেষ হয়েছে।',
-      date: addDaysISO(today, -10),
-      approved: 1,
-    },
-    {
-      name: 'শামসুল আলম খান',
-      cat: 'প্রফেশনাল সাউন্ড এন্ড লাইটিং',
-      srv: 'srv-pro-sound',
-      rating: 5,
-      comment: 'লাইন অ্যারে সাউন্ড সিস্টেমের কোয়ালিটি ছিল দারুণ। বড় খোলা মাঠেও পেছনের সারির অতিথিরা স্পষ্ট শব্দ শুনতে পেয়েছেন।',
-      date: addDaysISO(today, -4),
-      approved: 1,
-    },
-    {
-      name: 'রোকেয়া বেগম',
-      cat: 'ক্যাটারিং সার্ভিস',
-      srv: 'srv-catering-royal',
-      rating: 4,
-      comment: 'বৌভাতের খাবারের মান এবং পরিবেশন কর্মীদের ব্যবহার অত্যন্ত ভালো ছিল। কাচ্চি ও রোস্ট অতিথিরা খুব পছন্দ করেছেন।',
-      date: addDaysISO(today, -2),
-      approved: 1,
-    },
-    {
-      name: 'জাহিদুল ইসলাম',
-      cat: 'পাবলিক এড্রেস সিস্টেম',
-      srv: 'srv-pa-system',
-      rating: 5,
-      comment: 'আমাদের এলাকায় বার্ষিক আয়োজনে পিএ সিস্টেম সার্ভিস সময়মতো পৌঁছে দিয়েছেন।',
-      date: addDaysISO(today, -1),
-      approved: 0,
-    },
-  ];
-  const insertRev = db.prepare(`
-    INSERT INTO reviews (id, customer_name, event_category_bn, service_id, rating, comment_bn, review_date, is_approved)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  for (const r of reviewsSeed) {
-    insertRev.run(uid('rev'), r.name, r.cat, r.srv, r.rating, r.comment, r.date, r.approved);
   }
 
   // Notification templates
@@ -1277,27 +1123,29 @@ function seedInitialData(): void {
     insertTpl.run(uid('tpl'), t.key, t.title, t.sms, t.subj, t.email);
   }
 
-  // Initial admin notifications
-  db.prepare(`
-    INSERT INTO admin_notifications (id, title_bn, message_bn, type, reference_id, is_read)
-    VALUES (?, ?, ?, ?, ?, 0)
-  `).run(
-    uid('anot'),
-    'নতুন বুকিং আবেদন অপেক্ষমাণ',
-    'সাদিয়া আফরিন মিম (MDS-2026-1002) এর বুকিং আবেদন যাচাইয়ের জন্য অপেক্ষমাণ রয়েছে।',
-    'booking',
-    'bk-seed-2'
-  );
-  db.prepare(`
-    INSERT INTO admin_notifications (id, title_bn, message_bn, type, reference_id, is_read)
-    VALUES (?, ?, ?, ?, ?, 0)
-  `).run(
-    uid('anot'),
-    'নতুন কাস্টমার রিভিউ',
-    'জাহিদুল ইসলাম একটি নতুন ৫-স্টার রিভিউ জমা দিয়েছেন (অনুমোদনের অপেক্ষায়)।',
-    'review',
-    null
-  );
+  if (seedDemo) {
+    // Initial admin notifications
+    db.prepare(`
+      INSERT INTO admin_notifications (id, title_bn, message_bn, type, reference_id, is_read)
+      VALUES (?, ?, ?, ?, ?, 0)
+    `).run(
+      uid('anot'),
+      'নতুন বুকিং আবেদন অপেক্ষমাণ',
+      'সাদিয়া আফরিন মিম (MDS-2026-1002) এর বুকিং আবেদন যাচাইয়ের জন্য অপেক্ষমাণ রয়েছে।',
+      'booking',
+      'bk-seed-2'
+    );
+    db.prepare(`
+      INSERT INTO admin_notifications (id, title_bn, message_bn, type, reference_id, is_read)
+      VALUES (?, ?, ?, ?, ?, 0)
+    `).run(
+      uid('anot'),
+      'নতুন কাস্টমার রিভিউ',
+      'জাহিদুল ইসলাম একটি নতুন ৫-স্টার রিভিউ জমা দিয়েছেন (অনুমোদনের অপেক্ষায়)।',
+      'review',
+      null
+    );
+  }
 }
 
 function seedCustomProducts(): void {

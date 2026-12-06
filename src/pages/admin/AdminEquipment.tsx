@@ -84,7 +84,7 @@ export function AdminEquipment() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 bg-white rounded-xl border border-[#EDE6F5] overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+            <table data-stack className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-[#F8F7FA] border-b border-[#EDE6F5] text-xs font-semibold text-[#5E5470]">
                   <th className="py-3 px-4">ইকুইপমেন্টের নাম</th>
@@ -104,7 +104,7 @@ export function AdminEquipment() {
                         <p className="text-xs text-[#6B5E80]">{eq.description_bn}</p>
                       </td>
                       <td className="py-3 px-4 text-xs text-[#4B445C]">{eq.category_bn}</td>
-                      <td className="py-3 px-4 text-right tabular-nums font-medium">{formatBDT(eq.unit_price)}</td>
+                      <td className="py-3 px-4 text-right tabular-nums font-semibold">{formatBDT(eq.unit_price)}</td>
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-center gap-2">
                           <button
@@ -149,11 +149,11 @@ export function AdminEquipment() {
             <span>নতুন ইকুইপমেন্ট যোগ</span>
           </h2>
           <div>
-            <label className="block text-xs font-medium mb-1">নাম *</label>
+            <label className="block text-xs font-bold mb-1">নাম *</label>
             <input required value={nameBn} onChange={(e) => setNameBn(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">বিভাগ *</label>
+            <label className="block text-xs font-bold mb-1">বিভাগ *</label>
             <select value={categoryBn} onChange={(e) => setCategoryBn(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white">
               <option value="সাউন্ড সিস্টেম">সাউন্ড সিস্টেম</option>
               <option value="মাইক্রোফোন">মাইক্রোফোন</option>
@@ -164,16 +164,16 @@ export function AdminEquipment() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">মোট সংখ্যা *</label>
+              <label className="block text-xs font-bold mb-1">মোট সংখ্যা *</label>
               <input type="number" min={1} required value={qty} onChange={(e) => setQty(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">ইউনিট ভাড়া (৳)</label>
+              <label className="block text-xs font-bold mb-1">ইউনিট ভাড়া (৳)</label>
               <input type="number" min={0} required value={price} onChange={(e) => setPrice(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">বিবরণ</label>
+            <label className="block text-xs font-bold mb-1">বিবরণ</label>
             <input value={desc} onChange={(e) => setDesc(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <button type="submit" className="w-full py-2.5 rounded-lg text-sm font-bold text-white bg-[#FF3558] hover:bg-[#E11D48] transition-colors cursor-pointer">

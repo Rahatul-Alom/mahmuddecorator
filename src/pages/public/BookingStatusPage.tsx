@@ -57,11 +57,11 @@ export function BookingStatusPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
       <div className="space-y-2 text-center">
-        <p className="text-base sm:text-lg font-medium text-[#7C3AED]">বুকিং ট্র্যাকিং</p>
+        <p className="text-sm font-bold text-[#7C3AED]">বুকিং ট্র্যাকিং</p>
         <h1 className="font-heading text-3xl sm:text-4xl font-bold text-[#1F1930]">
           আপনার বুকিং স্ট্যাটাস যাচাই করুন
         </h1>
-        <p className="text-base sm:text-lg text-[#4B445C] leading-relaxed">
+        <p className="text-sm sm:text-base text-[#4B445C]">
           বুকিংয়ের সময় প্রাপ্ত বুকিং আইডি এবং আপনার মোবাইল নম্বর দিয়ে বর্তমান অবস্থা জানুন।
         </p>
       </div>
@@ -72,7 +72,7 @@ export function BookingStatusPage() {
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="lookup-code" className="block text-sm font-medium text-[#1F1930] mb-1">
+            <label htmlFor="lookup-code" className="block text-sm font-bold text-[#1F1930] mb-1">
               বুকিং আইডি *
             </label>
             <input
@@ -86,7 +86,7 @@ export function BookingStatusPage() {
             />
           </div>
           <div>
-            <label htmlFor="lookup-phone" className="block text-sm font-medium text-[#1F1930] mb-1">
+            <label htmlFor="lookup-phone" className="block text-sm font-bold text-[#1F1930] mb-1">
               মোবাইল নম্বর *
             </label>
             <input
@@ -101,7 +101,7 @@ export function BookingStatusPage() {
           </div>
         </div>
 
-        {error && <p className="text-base text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-4 py-2.5">{error}</p>}
+        {error && <p className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-4 py-2.5">{error}</p>}
 
         <button
           type="submit"
@@ -117,7 +117,7 @@ export function BookingStatusPage() {
         <div className="bg-white rounded-2xl border border-[#EDE6F5] p-6 sm:p-8 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#F3EDF8]">
             <div>
-              <p className="text-sm text-[#6B5E80]">বুকিং আইডি</p>
+              <p className="text-xs text-[#6B5E80]">বুকিং আইডি</p>
               <h2 className="font-heading text-2xl font-bold text-[#1F1930]">{result.booking_code}</h2>
             </div>
             <span

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -13,7 +13,6 @@ import {
 import { useApp } from '../../context/AppContext';
 import { CustomerAvailabilityCalendar } from '../../components/booking/CustomerAvailabilityCalendar';
 import { apiFetch } from '../../utils/api';
-import { DEFAULT_CUSTOM_PRODUCTS } from '../../data/defaultCatalog';
 import {
   bookingInputSchema,
   calculateCustomItemsTotal,
@@ -102,14 +101,16 @@ export function BookingPage() {
   const [customerEmail, setCustomerEmail] = useState('');
 
   const [stepError, setStepError] = useState('');
+  const stepCardRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
   const [submitting, setSubmitting] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState<SubmittedBooking | null>(null);
 
   useEffect(() => {
     setLoadingProducts(true);
     apiFetch<CustomProduct[]>('/api/custom-products')
-      .then((prods) => setCustomProducts(prods.length > 0 ? prods : DEFAULT_CUSTOM_PRODUCTS))
-      .catch(() => setCustomProducts(DEFAULT_CUSTOM_PRODUCTS))
+      .then(setCustomProducts)
+      .catch(() => setCustomProducts([]))
       .finally(() => setLoadingProducts(false));
   }, []);
 
@@ -325,6 +326,15 @@ export function BookingPage() {
     }
   };
 
+  // On step change scroll to the form card; otherwise the new step stays below the fold on phones
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    stepCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [currentStepId]);
+
   const handlePrev = () => {
     setStepError('');
     if (currentStepIndex > 0) {
@@ -369,7 +379,7 @@ export function BookingPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
       <div className="space-y-2">
-        <p className="text-base sm:text-lg font-medium text-[#7C3AED]">অনলাইন ইভেন্ট বুকিং</p>
+        <p className="text-sm font-bold text-[#7C3AED]">অনলাইন ইভেন্ট বুকিং</p>
         <h1 className="font-heading text-3xl sm:text-4xl font-bold text-[#1F1930]">
           মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিস — বুকিং ফর্ম
         </h1>
@@ -377,7 +387,26 @@ export function BookingPage() {
 
       {/* Dynamic Progress Bar */}
       <nav aria-label="বুকিংয়ের ধাপসমূহ" className="bg-white rounded-xl border border-[#EDE6F5] p-3 sm:p-4">
-        <ol className="flex flex-wrap items-center gap-1.5 sm:gap-2" data-testid="booking-steps-bar">
+        {/* Mobile: the 9-step pill list used 4 lines; a one-line progress bar instead */}
+        <div className="sm:hidden" aria-hidden="true">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-sm font-bold text-[#7C3AED]">
+              ধাপ {toBengaliDigits(currentStepIndex + 1)}/{toBengaliDigits(visibleSteps.length)}
+            </span>
+            <span className="text-sm font-bold text-[#1F1930] truncate">{visibleSteps[currentStepIndex]?.label}</span>
+          </div>
+          <div className="mt-2.5 flex gap-1">
+            {visibleSteps.map((s, idx) => (
+              <span
+                key={s.id}
+                className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                  idx <= currentStepIndex ? 'bg-[#7C3AED]' : 'bg-[#EDE6F5]'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+        <ol className="hidden sm:flex flex-wrap items-center gap-1.5 sm:gap-2" data-testid="booking-steps-bar">
           {visibleSteps.map((s, idx) => {
             const active = s.id === currentStepId;
             const done = idx < currentStepIndex || (currentStepId === 'confirmed' && s.id === 'confirmed');
@@ -385,7 +414,7 @@ export function BookingPage() {
               <li
                 key={s.id}
                 data-step-id={s.id}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] sm:text-sm font-medium whitespace-nowrap transition-colors ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-[#7C3AED] text-white'
                     : done
@@ -402,7 +431,7 @@ export function BookingPage() {
       </nav>
 
       {/* Main Step Card */}
-      <div className="bg-white rounded-2xl border border-[#EDE6F5] p-6 sm:p-8 space-y-6">
+      <div ref={stepCardRef} key={currentStepId} className="bg-white rounded-2xl border border-[#EDE6F5] p-5 sm:p-8 space-y-6 scroll-mt-24 animate-step-in">
         {stepError && (
           <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 p-4 text-sm text-rose-800 flex items-start gap-2">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -450,10 +479,10 @@ export function BookingPage() {
                         : 'border-[#EDE6F5] hover:border-[#D8B4FE]'
                     }`}
                   >
-                    <p className="text-sm sm:text-[15px] text-[#7C3AED] font-medium">{srv.category_name_bn}</p>
-                    <h3 className="font-heading text-lg sm:text-xl font-black text-[#1F1930] mt-1">{srv.title_bn}</h3>
-                    <p className="text-sm sm:text-base text-[#4B445C] mt-1.5 leading-relaxed line-clamp-3">{srv.short_description_bn}</p>
-                    <p className="text-base sm:text-lg font-bold text-[#7C3AED] mt-3 tabular-nums">
+                    <p className="text-xs text-[#7C3AED] font-bold">{srv.category_name_bn}</p>
+                    <h3 className="font-heading text-lg font-bold text-[#1F1930] mt-1">{srv.title_bn}</h3>
+                    <p className="text-xs text-[#4B445C] mt-1 line-clamp-2">{srv.short_description_bn}</p>
+                    <p className="text-sm font-bold text-[#7C3AED] mt-3 tabular-nums">
                       শুরু: {formatBDT(srv.starting_price)}
                     </p>
                   </button>
@@ -489,13 +518,13 @@ export function BookingPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-heading text-lg sm:text-xl font-black text-[#1F1930]">{pkg.name_bn}</h3>
-                      <span className="text-base sm:text-lg font-bold text-[#7C3AED] tabular-nums">{formatBDT(pkg.price)}</span>
+                      <h3 className="font-heading text-lg font-bold text-[#1F1930]">{pkg.name_bn}</h3>
+                      <span className="text-base font-bold text-[#7C3AED] tabular-nums">{formatBDT(pkg.price)}</span>
                     </div>
-                    <p className="text-sm sm:text-base text-[#4B445C] mt-1.5 leading-relaxed">{pkg.description_bn}</p>
-                    <ul className="mt-3 space-y-1.5 text-[15px] sm:text-base lg:text-[17px] text-[#362E46]">
+                    <p className="text-xs text-[#4B445C] mt-1">{pkg.description_bn}</p>
+                    <ul className="mt-3 space-y-1 text-xs text-[#362E46]">
                       {pkg.features_bn.map((f, i) => (
-                        <li key={i} className="text-[15px] sm:text-base lg:text-[17px] leading-relaxed">• {f}</li>
+                        <li key={i}>• {f}</li>
                       ))}
                     </ul>
                   </button>
@@ -512,12 +541,12 @@ export function BookingPage() {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-heading text-lg sm:text-xl font-black text-[#1F1930]">কাস্টম / স্ট্যান্ডার্ড প্যাকেজ</h3>
-                  <span className="text-base sm:text-lg font-bold text-[#7C3AED] tabular-nums">
+                  <h3 className="font-heading text-lg font-bold text-[#1F1930]">কাস্টম / স্ট্যান্ডার্ড প্যাকেজ</h3>
+                  <span className="text-base font-bold text-[#7C3AED] tabular-nums">
                     {formatBDT(activeService.starting_price)}+
                   </span>
                 </div>
-                <p className="text-sm sm:text-base text-[#4B445C] mt-1.5 leading-relaxed">
+                <p className="text-xs text-[#4B445C] mt-1">
                   পরবর্তী ধাপে টেবিল, চেয়ার, স্টেইজ, গেইট, প্লেট, গ্লাস, জগ, পাতিল ইত্যাদি প্রোডাক্টের সংখ্যা ইচ্ছামতো নির্ধারণ করুন।
                 </p>
               </button>
@@ -533,7 +562,7 @@ export function BookingPage() {
                 <h2 className="font-heading text-2xl font-bold text-[#1F1930]">
                   ধাপ ৩: কাস্টম প্রোডাক্ট ও সরঞ্জামের সংখ্যা নির্বাচন
                 </h2>
-                <p className="text-base sm:text-[17px] text-[#4B445C] mt-1 leading-relaxed">
+                <p className="text-sm text-[#4B445C] mt-1">
                   আপনার ইভেন্টের প্রয়োজন অনুযায়ী টেবিল, চেয়ার, স্টেইজ, গেইট, প্লেট, গ্লাস, জগ, পাতিল ও অন্যান্য সরঞ্জামের সংখ্যা যোগ করে সেভ করুন।
                 </p>
               </div>
@@ -615,17 +644,17 @@ export function BookingPage() {
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="text-[11px] font-medium text-[#7C3AED]">{prod.category_bn}</span>
-                          <h3 className="font-heading text-lg sm:text-xl font-black text-[#1F1930]">{prod.name_bn}</h3>
+                          <span className="text-xs font-bold text-[#7C3AED]">{prod.category_bn}</span>
+                          <h3 className="font-heading text-lg font-bold text-[#1F1930]">{prod.name_bn}</h3>
                           {prod.description_bn && (
-                            <p className="text-sm sm:text-[15px] text-[#6B5E80] mt-0.5 leading-relaxed">{prod.description_bn}</p>
+                            <p className="text-xs text-[#6B5E80] mt-0.5">{prod.description_bn}</p>
                           )}
                         </div>
                         <div className="text-right shrink-0">
                           <span className="text-base font-bold text-[#7C3AED] tabular-nums block">
                             {formatBDT(prod.unit_price)}
                           </span>
-                          <span className="text-[11px] text-[#6B5E80]">প্রতি {prod.unit_bn}</span>
+                          <span className="text-xs text-[#6B5E80]">প্রতি {prod.unit_bn}</span>
                         </div>
                       </div>
 
@@ -730,7 +759,7 @@ export function BookingPage() {
               </div>
               <div className="lg:col-span-5 space-y-4 bg-[#F8F7FA] rounded-xl p-5 border border-[#EDE6F5]">
                 <div>
-                  <label htmlFor="bk-date-input" className="block text-sm font-medium text-[#1F1930] mb-1">
+                  <label htmlFor="bk-date-input" className="block text-sm font-bold text-[#1F1930] mb-1">
                     শুরুর তারিখ *
                   </label>
                   <input
@@ -754,7 +783,7 @@ export function BookingPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="bk-end-date-input" className="block text-sm font-medium text-[#1F1930] mb-1">
+                  <label htmlFor="bk-end-date-input" className="block text-sm font-bold text-[#1F1930] mb-1">
                     শেষ তারিখ (একাধিক দিনের জন্য ঐচ্ছিক)
                   </label>
                   <input
@@ -778,7 +807,7 @@ export function BookingPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="bk-start" className="block text-sm font-medium text-[#1F1930] mb-1">
+                  <label htmlFor="bk-start" className="block text-sm font-bold text-[#1F1930] mb-1">
                     শুরুর সময় *
                   </label>
                   <input
@@ -792,7 +821,7 @@ export function BookingPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="bk-end" className="block text-sm font-medium text-[#1F1930] mb-1">
+                  <label htmlFor="bk-end" className="block text-sm font-bold text-[#1F1930] mb-1">
                     শেষ হওয়ার সময় *
                   </label>
                   <input
@@ -816,17 +845,17 @@ export function BookingPage() {
               ধাপ {toBengaliDigits(currentStepIndex + 1)}: সার্ভিস ও ইকুইপমেন্ট প্রাপ্যতা যাচাই
             </h2>
             <div className="p-6 rounded-xl border border-[#EDE6F5] bg-[#F8F7FA] space-y-4">
-              <div className="text-base sm:text-[17px] text-[#4B445C] space-y-1.5">
-                <p className="text-base sm:text-[17px]">সার্ভিস: <strong className="text-[#1F1930]">{activeService?.title_bn}</strong></p>
-                <p className="text-base sm:text-[17px]">তারিখ: <strong className="text-[#1F1930]">{formatBengaliDateRange(eventDate, effectiveEndDate)}</strong></p>
-                <p className="text-base sm:text-[17px]">সময়: <strong className="text-[#1F1930]">{formatBengaliTime12h(startTime)} – {formatBengaliTime12h(endTime)}</strong></p>
+              <div className="text-sm text-[#4B445C] space-y-1">
+                <p>সার্ভিস: <strong className="text-[#1F1930]">{activeService?.title_bn}</strong></p>
+                <p>তারিখ: <strong className="text-[#1F1930]">{formatBengaliDateRange(eventDate, effectiveEndDate)}</strong></p>
+                <p>সময়: <strong className="text-[#1F1930]">{formatBengaliTime12h(startTime)} – {formatBengaliTime12h(endTime)}</strong></p>
               </div>
 
               {checkingAvail ? (
-                <p className="text-base font-medium text-[#7C3AED]">প্রাপ্যতা ও ইকুইপমেন্ট স্টক যাচাই করা হচ্ছে...</p>
+                <p className="text-sm font-bold text-[#7C3AED]">প্রাপ্যতা ও ইকুইপমেন্ট স্টক যাচাই করা হচ্ছে...</p>
               ) : availabilityCheck.checked ? (
                 <div
-                  className={`p-4 rounded-lg border text-sm font-medium ${
+                  className={`p-4 rounded-lg border text-sm font-semibold ${
                     availabilityCheck.available
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                       : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -856,7 +885,7 @@ export function BookingPage() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="bk-event-type" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="bk-event-type" className="block text-sm font-bold text-[#1F1930] mb-1">
                   ইভেন্টের ধরন *
                 </label>
                 <input
@@ -869,7 +898,7 @@ export function BookingPage() {
                 />
               </div>
               <div>
-                <label htmlFor="bk-guests" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="bk-guests" className="block text-sm font-bold text-[#1F1930] mb-1">
                   অতিথির আনুমানিক সংখ্যা *
                 </label>
                 <input
@@ -884,7 +913,7 @@ export function BookingPage() {
               </div>
             </div>
             <div>
-              <label htmlFor="bk-venue" className="block text-sm font-medium text-[#1F1930] mb-1">
+              <label htmlFor="bk-venue" className="block text-sm font-bold text-[#1F1930] mb-1">
                 ইভেন্টের স্থান / ভেন্যু *
               </label>
               <input
@@ -897,7 +926,7 @@ export function BookingPage() {
               />
             </div>
             <div>
-              <label htmlFor="bk-notes" className="block text-sm font-medium text-[#1F1930] mb-1">
+              <label htmlFor="bk-notes" className="block text-sm font-bold text-[#1F1930] mb-1">
                 অতিরিক্ত চাহিদা বা নির্দেশনা (ঐচ্ছিক)
               </label>
               <textarea
@@ -920,7 +949,7 @@ export function BookingPage() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="bk-cname" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="bk-cname" className="block text-sm font-bold text-[#1F1930] mb-1">
                   পূর্ণ নাম *
                 </label>
                 <input
@@ -933,7 +962,7 @@ export function BookingPage() {
                 />
               </div>
               <div>
-                <label htmlFor="bk-cphone" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="bk-cphone" className="block text-sm font-bold text-[#1F1930] mb-1">
                   মোবাইল নম্বর *
                 </label>
                 <input
@@ -949,7 +978,7 @@ export function BookingPage() {
                 />
               </div>
               <div>
-                <label htmlFor="bk-cwa" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="bk-cwa" className="block text-sm font-bold text-[#1F1930] mb-1">
                   WhatsApp নম্বর *
                 </label>
                 <input
@@ -962,7 +991,7 @@ export function BookingPage() {
                 />
               </div>
               <div>
-                <label htmlFor="bk-cemail" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="bk-cemail" className="block text-sm font-bold text-[#1F1930] mb-1">
                   ইমেইল ঠিকানা (ঐচ্ছিক)
                 </label>
                 <input
@@ -1041,7 +1070,7 @@ export function BookingPage() {
               </div>
             )}
 
-            <p className="text-sm sm:text-base text-[#5E5470] leading-relaxed">
+            <p className="text-xs text-[#5E5470]">
               বিঃদ্রঃ: আবেদন জমা দেওয়ার পর বুকিংটির প্রাথমিক অবস্থা <strong>পেন্ডিং (অপেক্ষমাণ)</strong> হিসেবে সংরক্ষিত হবে। আমাদের টিম যাচাই করে আপনাকে কনফার্মেশন জানাবে।
             </p>
           </div>
@@ -1051,14 +1080,14 @@ export function BookingPage() {
         {currentStepId === 'confirmed' && submittedBooking && (
           <div className="space-y-6 text-center sm:text-left" data-testid="booking-confirmed">
             <div className="flex flex-col sm:flex-row items-center gap-4 pb-5 border-b border-[#EDE6F5]">
-              <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+              <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 animate-pop">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <div>
                 <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#1F1930]">
                   আপনার বুকিং আবেদন সফলভাবে গৃহীত হয়েছে!
                 </h2>
-                <p className="text-base sm:text-lg text-[#4B445C] mt-1">
+                <p className="text-sm text-[#4B445C] mt-1">
                   মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিসে আপনার বুকিং আইডি: <strong className="text-[#7C3AED]">{submittedBooking.booking_code}</strong> · অবস্থা: <strong className="text-amber-700">পেন্ডিং</strong>
                 </p>
               </div>
@@ -1138,12 +1167,12 @@ export function BookingPage() {
 
         {/* Step Navigation Buttons */}
         {currentStepId !== 'confirmed' && (
-          <div className="pt-6 border-t border-[#EDE6F5] flex items-center justify-between gap-4">
+          <div className="sticky bottom-0 z-30 -mx-5 -mb-5 px-5 pt-3 pb-safe sm:static sm:mx-0 sm:mb-0 sm:p-0 sm:pt-6 bg-white/95 backdrop-blur sm:bg-transparent border-t border-[#EDE6F5] flex items-center justify-between gap-3 rounded-b-2xl">
             <button
               type="button"
               disabled={currentStepIndex === 0}
               onClick={handlePrev}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold border border-[#E2D6F3] text-[#1F1930] hover:bg-[#F8F7FA] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-3 min-h-12 rounded-lg text-sm font-bold border border-[#E2D6F3] text-[#1F1930] hover:bg-[#F8F7FA] disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               <span>পূর্ববর্তী ধাপ</span>
@@ -1155,7 +1184,7 @@ export function BookingPage() {
                 data-testid="booking-next-btn"
                 onClick={handleNext}
                 disabled={checkingAvail}
-                className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-lg text-sm font-bold text-white bg-[#FF3558] hover:bg-[#E11D48] disabled:opacity-60 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-6 py-3 min-h-12 rounded-lg text-sm font-bold text-white bg-[#FF3558] flex-1 sm:flex-none hover:bg-[#E11D48] disabled:opacity-60 transition-colors cursor-pointer"
               >
                 <span>
                   {currentStepId === 'custom_products'
@@ -1170,7 +1199,7 @@ export function BookingPage() {
                 data-testid="booking-submit-btn"
                 onClick={handleFinalSubmit}
                 disabled={submitting}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-bold text-white bg-[#FF3558] hover:bg-[#E11D48] disabled:opacity-60 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-12 rounded-lg text-sm font-bold text-white bg-[#FF3558] flex-1 sm:flex-none hover:bg-[#E11D48] disabled:opacity-60 transition-colors cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                 <span>{submitting ? 'জমা দেওয়া হচ্ছে...' : 'বুকিং আবেদন নিশ্চিত করুন'}</span>

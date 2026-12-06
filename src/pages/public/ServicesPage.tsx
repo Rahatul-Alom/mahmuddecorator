@@ -15,24 +15,24 @@ export function ServicesPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <div className="max-w-3xl space-y-3 mb-10">
-        <p className="text-base sm:text-lg font-medium text-[#7C3AED]">সার্ভিস ক্যাটালগ</p>
+        <p className="text-sm font-bold text-[#7C3AED]">সার্ভিস ক্যাটালগ</p>
         <h1 className="font-heading text-3xl sm:text-4xl font-bold text-[#1F1930]">
           মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিসের সেবাসমূহ
         </h1>
-        <p className="text-[17px] sm:text-lg lg:text-xl text-[#4B445C] leading-relaxed">
+        <p className="text-base text-[#4B445C]">
           বিয়ে, কর্পোরেট ইভেন্ট, ক্যাটারিং, ফ্লোরাল ডেকোরেশন ও প্রফেশনাল সাউন্ড সিস্টেমের সকল প্যাকেজ ও মূল্য তালিকা।
         </p>
       </div>
 
       {/* Category Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2 mb-10 pb-4 border-b border-[#EDE6F5]" role="tablist" aria-label="সার্ভিস ক্যাটাগরি ফিল্টার">
+      <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 mb-10 pb-4 border-b border-[#EDE6F5] overflow-x-auto sm:overflow-visible -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="সার্ভিস ক্যাটাগরি ফিল্টার">
         <button
           type="button"
           onClick={() => setSelectedCategory('all')}
-          className={`px-4 py-2 rounded-lg text-sm transition-colors whitespace-nowrap cursor-pointer ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm transition-colors whitespace-nowrap cursor-pointer ${
             selectedCategory === 'all'
               ? 'bg-[#FF3558] text-white font-bold'
-              : 'bg-white border border-[#EDE6F5] font-medium text-[#4B445C] hover:bg-[#FFF1F8]'
+              : 'bg-white border border-[#EDE6F5] font-semibold text-[#4B445C] hover:bg-[#FFF1F8]'
           }`}
         >
           সবগুলো ({toBengaliDigits(services.length)})
@@ -42,10 +42,10 @@ export function ServicesPage() {
             key={cat.id}
             type="button"
             onClick={() => setSelectedCategory(cat.id)}
-            className={`px-4 py-2 rounded-lg text-sm transition-colors whitespace-nowrap cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm transition-colors whitespace-nowrap cursor-pointer ${
               selectedCategory === cat.id
                 ? 'bg-[#FF3558] text-white font-bold'
-                : 'bg-white border border-[#EDE6F5] font-medium text-[#4B445C] hover:bg-[#FFF1F8]'
+                : 'bg-white border border-[#EDE6F5] font-semibold text-[#4B445C] hover:bg-[#FFF1F8]'
             }`}
           >
             {cat.name_bn}
@@ -78,12 +78,11 @@ export function ServicesPage() {
               <motion.article
                 key={srv.id}
                 data-testid="service-card"
-                initial={{ opacity: 0, scale: 0.88 }}
-                whileInView={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.12 }}
                 transition={{ duration: 0.42, delay: (idx % 6) * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                whileHover={{ scale: 1.03 }}
-                className="group bg-white rounded-xl border border-[#EDE6F5] overflow-hidden flex flex-col hover:border-[#D8B4FE] hover:shadow-lg transition-[border-color,box-shadow] will-change-transform"
+                className="group bg-white rounded-xl border border-[#EDE6F5] overflow-hidden flex flex-col card-lift"
               >
                 <div className="aspect-[4/3] bg-[#F8F7FA] overflow-hidden">
                   <ResilientImage
@@ -94,15 +93,15 @@ export function ServicesPage() {
                 </div>
                 <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
                   <div className="space-y-3">
-                    <p className="text-sm sm:text-[15px] lg:text-base text-[#6B5E80]">
+                    <p className="text-xs text-[#6B5E80]">
                       {srv.category_name_bn} <span aria-hidden="true">·</span> {toBengaliDigits(srv.packages.length)}টি প্যাকেজ
                     </p>
-                    <h2 className="font-heading text-xl sm:text-[22px] font-bold text-[#1F1930]">{srv.title_bn}</h2>
-                    <p className="text-base sm:text-[17px] lg:text-lg text-[#4B445C] leading-relaxed">{srv.short_description_bn}</p>
-                    <ul className="space-y-2 pt-1">
+                    <h2 className="font-heading text-xl font-bold text-[#1F1930]">{srv.title_bn}</h2>
+                    <p className="text-sm text-[#4B445C] leading-relaxed">{srv.short_description_bn}</p>
+                    <ul className="space-y-1.5 pt-1">
                       {srv.features_bn.slice(0, 3).map((f, i) => (
-                        <li key={i} className="flex items-start gap-2 text-base sm:text-[17px] lg:text-lg text-[#362E46] leading-relaxed">
-                          <Check className="w-4 h-4 text-[#7C3AED] shrink-0 mt-1" aria-hidden="true" />
+                        <li key={i} className="flex items-start gap-2 text-xs text-[#362E46]">
+                          <Check className="w-3.5 h-3.5 text-[#7C3AED] shrink-0 mt-0.5" aria-hidden="true" />
                           <span>{f}</span>
                         </li>
                       ))}

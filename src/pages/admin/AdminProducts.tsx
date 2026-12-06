@@ -209,7 +209,7 @@ export function AdminProducts() {
               <div className="p-8 text-center text-sm text-[#6B5E80]">কোনো প্রোডাক্ট পাওয়া যায়নি।</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-sm">
+                <table data-stack className="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr className="bg-[#F8F7FA] border-b border-[#EDE6F5] text-xs font-semibold text-[#5E5470]">
                       <th className="py-3 px-4">প্রোডাক্টের নাম</th>
@@ -304,7 +304,7 @@ export function AdminProducts() {
             <span>নতুন প্রোডাক্ট যোগ করুন</span>
           </h2>
           <div>
-            <label htmlFor="new-prod-name" className="block text-xs font-medium text-[#1F1930] mb-1">
+            <label htmlFor="new-prod-name" className="block text-xs font-bold text-[#1F1930] mb-1">
               প্রোডাক্টের নাম *
             </label>
             <input
@@ -317,7 +317,7 @@ export function AdminProducts() {
             />
           </div>
           <div>
-            <label htmlFor="new-prod-cat" className="block text-xs font-medium text-[#1F1930] mb-1">
+            <label htmlFor="new-prod-cat" className="block text-xs font-bold text-[#1F1930] mb-1">
               বিভাগ *
             </label>
             <select
@@ -335,7 +335,7 @@ export function AdminProducts() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="new-prod-unit" className="block text-xs font-medium text-[#1F1930] mb-1">
+              <label htmlFor="new-prod-unit" className="block text-xs font-bold text-[#1F1930] mb-1">
                 একক *
               </label>
               <input
@@ -348,7 +348,7 @@ export function AdminProducts() {
               />
             </div>
             <div>
-              <label htmlFor="new-prod-price" className="block text-xs font-medium text-[#1F1930] mb-1">
+              <label htmlFor="new-prod-price" className="block text-xs font-bold text-[#1F1930] mb-1">
                 মূল্য (৳) *
               </label>
               <input
@@ -363,7 +363,7 @@ export function AdminProducts() {
             </div>
           </div>
           <div>
-            <label htmlFor="new-prod-desc" className="block text-xs font-medium text-[#1F1930] mb-1">
+            <label htmlFor="new-prod-desc" className="block text-xs font-bold text-[#1F1930] mb-1">
               বিবরণ (ঐচ্ছিক)
             </label>
             <input
@@ -411,7 +411,7 @@ export function AdminProducts() {
             </div>
 
             <div>
-              <label htmlFor="edit-prod-name" className="block text-xs font-medium text-[#1F1930] mb-1">
+              <label htmlFor="edit-prod-name" className="block text-xs font-bold text-[#1F1930] mb-1">
                 প্রোডাক্টের নাম *
               </label>
               <input
@@ -424,7 +424,7 @@ export function AdminProducts() {
             </div>
 
             <div>
-              <label htmlFor="edit-prod-cat" className="block text-xs font-medium text-[#1F1930] mb-1">
+              <label htmlFor="edit-prod-cat" className="block text-xs font-bold text-[#1F1930] mb-1">
                 বিভাগ *
               </label>
               <select
@@ -446,7 +446,7 @@ export function AdminProducts() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="edit-prod-unit" className="block text-xs font-medium text-[#1F1930] mb-1">
+                <label htmlFor="edit-prod-unit" className="block text-xs font-bold text-[#1F1930] mb-1">
                   একক *
                 </label>
                 <input
@@ -458,7 +458,7 @@ export function AdminProducts() {
                 />
               </div>
               <div>
-                <label htmlFor="edit-prod-price" className="block text-xs font-medium text-[#1F1930] mb-1">
+                <label htmlFor="edit-prod-price" className="block text-xs font-bold text-[#1F1930] mb-1">
                   একক মূল্য (৳) *
                 </label>
                 <input
@@ -474,7 +474,7 @@ export function AdminProducts() {
             </div>
 
             <div>
-              <label htmlFor="edit-prod-desc" className="block text-xs font-medium text-[#1F1930] mb-1">
+              <label htmlFor="edit-prod-desc" className="block text-xs font-bold text-[#1F1930] mb-1">
                 বিবরণ
               </label>
               <input

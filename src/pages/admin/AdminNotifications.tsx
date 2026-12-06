@@ -95,7 +95,7 @@ export function AdminNotifications() {
             <div className="p-10 text-center text-sm text-[#6B5E80]">এখনো কোনো নোটিফিকেশন লগ তৈরি হয়নি।</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
+              <table data-stack className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="bg-[#F8F7FA] border-b border-[#EDE6F5] text-xs font-semibold text-[#5E5470]">
                     <th className="py-3 px-4">সময়</th>
@@ -116,7 +116,7 @@ export function AdminNotifications() {
                       <td className="py-3 px-4 text-xs text-[#4B445C] max-w-md">{l.message_bn}</td>
                       <td className="py-3 px-4 text-xs">
                         <span className="font-semibold text-[#1F1930]">{STATUS_BN[l.status] ?? l.status}</span>
-                        {l.error_message && <p className="text-[11px] text-[#6B5E80] mt-0.5">{l.error_message}</p>}
+                        {l.error_message && <p className="text-xs text-[#6B5E80] mt-0.5">{l.error_message}</p>}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button
@@ -141,7 +141,7 @@ export function AdminNotifications() {
             <div key={tpl.id} className="bg-white rounded-xl border border-[#EDE6F5] p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-heading text-lg font-bold text-[#1F1930]">{tpl.title_bn}</h2>
-                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
                   <input
                     type="checkbox"
                     checked={tpl.is_active}
@@ -155,7 +155,7 @@ export function AdminNotifications() {
                 </label>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5E5470] mb-1">এসএমএস টেমপ্লেট</label>
+                <label className="block text-xs font-bold text-[#5E5470] mb-1">এসএমএস টেমপ্লেট</label>
                 <textarea
                   rows={2}
                   value={tpl.sms_template_bn}

@@ -2,7 +2,9 @@ import { useApp } from '../../context/AppContext';
 import { buildWhatsAppUrl } from '../../utils/bengali';
 
 export function FloatingWhatsApp() {
-  const { settings } = useApp();
+  const { settings, currentPath } = useApp();
+  // বুকিং ফর্মে নিচে ফিক্সড অ্যাকশন বার থাকে (মোবাইলে) — বাটনটি তার ওপরে রাখা হয় যাতে ঢেকে না যায়
+  const onBooking = currentPath.split('?')[0] === '/booking';
   const waUrl = buildWhatsAppUrl(
     settings?.whatsapp_number || '8801711000000',
     'আসসালামু আলাইকুম, আমি মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিসের ইভেন্ট সার্ভিস ও বুকিং সম্পর্কে জানতে চাই।'
@@ -16,7 +18,9 @@ export function FloatingWhatsApp() {
       aria-label="WhatsApp-এ সরাসরি যোগাযোগ করুন"
       title="WhatsApp-এ যোগাযোগ করুন"
       data-testid="floating-whatsapp"
-      className="no-print fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+      className={`no-print fixed right-4 sm:right-5 z-40 w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform duration-200 animate-soft-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366] ${
+        onBooking ? 'bottom-24 sm:bottom-5' : 'bottom-5'
+      }`}
     >
       <svg
         viewBox="0 0 32 32"

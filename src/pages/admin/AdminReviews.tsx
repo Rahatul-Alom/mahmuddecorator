@@ -38,7 +38,7 @@ export function AdminReviews() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[#1F1930]">রিভিউ ও রেটিং ব্যবস্থাপনা</h1>
-          <p className="text-sm sm:text-base text-[#6B5E80]">শুধুমাত্র অনুমোদিত রিভিউসমূহ গ্রাহকদের ওয়েবসাইটে প্রদর্শিত হয়।</p>
+          <p className="text-sm text-[#6B5E80]">শুধুমাত্র অনুমোদিত রিভিউসমূহ গ্রাহকদের ওয়েবসাইটে প্রদর্শিত হয়।</p>
         </div>
         <select
           aria-label="রেটিং ফিল্টার"
@@ -61,7 +61,7 @@ export function AdminReviews() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="font-bold text-[#1F1930]">{r.customer_name}</h2>
-                <p className="text-sm text-[#6B5E80]">
+                <p className="text-xs text-[#6B5E80]">
                   {r.event_category_bn} · {formatBengaliDate(r.review_date)}
                 </p>
               </div>
@@ -82,7 +82,7 @@ export function AdminReviews() {
               ))}
             </div>
 
-            <p className="text-base sm:text-[17px] text-[#362E46] leading-relaxed">{r.comment_bn}</p>
+            <p className="text-sm text-[#362E46]">{r.comment_bn}</p>
 
             <div className="pt-3 border-t border-[#F3EDF8] flex items-center justify-between">
               <button

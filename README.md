@@ -12,22 +12,54 @@
 ## লোকাল ডেভেলপমেন্ট ও টেস্ট
 
 ```bash
-npm install
-npm test
-npm run lint
-npm run build
-npm run dev
+npm install            # প্রথমবার
+npm run dev            # ডেভেলপমেন্ট সার্ভার (http://localhost:3000)
+
+npm run lint           # টাইপ চেক
+npm test               # ইউনিট টেস্ট (তারিখ/সময় ভ্যালিডেশন, ঢাকা টাইমজোন, SEO মেটা, বিলিং হিসাব)
+npm run build          # প্রোডাকশন বিল্ড
+npm start              # প্রোডাকশন সার্ভার (স্বয়ংক্রিয়ভাবে production মোডে চলে)
 ```
 
-## এনভায়রনমেন্ট ভ্যারিয়েবল (`.env`)
+### সিকিউরিটি ও ফাংশনাল টেস্ট (সার্ভার চালু অবস্থায়)
 
-`.env.example` ফাইল অনুসরণ করে প্রয়োজনীয় কী সেট করুন:
+```bash
+# ফাঁকা ডাটাবেসে সার্ভার চালু করুন (data/ ফোল্ডার না থাকলে নতুন তৈরি হবে)
+ADMIN_SETUP_KEY=TESTSETUP123 PORT=3111 npm start
 
-- `ADMIN_PASSCODE` (ঐচ্ছিক: সেট না থাকলে প্রথমবার `/admin` পেজে প্রবেশ করলে নিরাপদ পাসওয়ার্ড সেটআপ ফর্ম দেখাবে)
-- `SESSION_SECRET` (সেশন টোকেন সাইনিং সিক্রেট)
-- `SMS_PROVIDER_API_URL`, `SMS_PROVIDER_API_KEY`, `SMS_SENDER_ID` (এসএমএস গেটওয়ের জন্য)
+# অন্য টার্মিনালে:
+BASE=http://localhost:3111 npm run test:security                 # ২৩টি penetration probe
+BASE=http://localhost:3111 SETUP_KEY=TESTSETUP123 npm run test:e2e   # ৭০+ ফাংশনাল চেক (বুকিং → ইনভয়েস → পেমেন্ট → SEO)
+```
+
+> সতর্কতা: `test:e2e` টেস্ট ডাটা তৈরি করে — আসল (লাইভ) ডাটাবেসে চালাবেন না।
+
+## প্রথমবার অ্যাডমিন সেটআপ
+
+নতুন ইন্সটলে `/admin` পেজে যাওয়ার আগে সার্ভার চালু করুন। টার্মিনালে একটি **সেটআপ কোড** দেখানো হবে
+(অথবা `.env` এ `ADMIN_SETUP_KEY` দিন)। `/admin` পেজে এই কোড, আপনার ইমেইল ও পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর, অক্ষর ও সংখ্যা মিলিয়ে) দিয়ে প্রথম অ্যাডমিন তৈরি করুন।
+এই কোড ছাড়া কেউ অ্যাডমিন অ্যাকাউন্ট তৈরি করতে পারবে না।
+
+## এনভায়রনমেন্ট ভ্যারিয়েবল (`.env`)
+
+`.env.example` ফাইল অনুসরণ করে প্রয়োজনীয় কী সেট করুন:
+
+- `APP_URL` — **প্রোডাকশনে অবশ্যই আসল ডোমেইন দিন** (যেমন `https://mahmuddecorator.com`)। sitemap, canonical লিংক ও সোশ্যাল শেয়ারে ব্যবহৃত হয়
+- `ADMIN_SETUP_KEY` (প্রথমবার অ্যাডমিন তৈরির গোপন কোড; না দিলে সার্ভার লগে এলোমেলো কোড দেখায়)
+- `ADMIN_PASSCODE` (ঐচ্ছিক: সেট করলে ইমেইল ছাড়া শুধু এই পাসকোডে লগইন হয়)
+- `SESSION_SECRET` (খালি রাখলে সার্ভার নিজে তৈরি করে `data/.session_secret` এ রাখে)
+- `ALLOW_EMBED` (প্রোডাকশনে `false` রাখুন; AI Studio প্রিভিউয়ের মতো iframe এ দেখাতে চাইলে `true`)
+- `SEED_DEMO_DATA` (প্রোডাকশনে `false`; `true` দিলে ডেমো কাস্টমার/বুকিং/রিভিউ তৈরি হয়)
+- `SMS_PROVIDER_API_URL`, `SMS_PROVIDER_API_KEY`, `SMS_SENDER_ID` (এসএমএস গেটওয়ের জন্য)
 - `RESEND_API_KEY` (ঐচ্ছিক ইমেইল নোটিফিকেশনের জন্য)
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (সুপাবেস ক্লাউড মাইগ্রেশনের জন্য)
+
+## ডিপ্লয়মেন্ট চেকলিস্ট
+
+1. `npm run build` তারপর `npm start` (এটি নিজে থেকেই production মোডে চলে — Vite dev সার্ভার নয়)
+2. `.env` এ `APP_URL` সেট করুন এবং HTTPS-এর পেছনে হোস্ট করুন (Nginx/Cloudflare/Vercel)
+3. `data/` ফোল্ডারটি নিয়মিত ব্যাকআপ নিন — এতে `mahmud.db` (সব বুকিং/কাস্টমার) থাকে। **কখনো এটি git-এ কমিট করবেন না**
+4. Google Search Console এ `https://আপনার-ডোমেইন/sitemap.xml` জমা দিন
 
 ## Supabase ও Vercel ডিপ্লয়মেন্ট নির্দেশনা
 

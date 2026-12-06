@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
-import { DEFAULT_GALLERY } from '../../data/defaultCatalog';
 import { ResilientImage } from '../../components/ui/ResilientImage';
 import type { GalleryItem } from '../../types';
 
@@ -29,9 +28,7 @@ export function GalleryPage() {
     setLoading(true);
     apiFetch<GalleryItem[]>(`/api/gallery?category=${activeCat}`)
       .then(setItems)
-      .catch(() =>
-        setItems(activeCat === 'all' ? DEFAULT_GALLERY : DEFAULT_GALLERY.filter((g) => g.category_key === activeCat))
-      )
+      .catch(() => setItems([]))
       .finally(() => setLoading(false));
   }, [activeCat]);
 
@@ -46,26 +43,26 @@ export function GalleryPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <div className="max-w-3xl space-y-3 mb-8">
-        <p className="text-base sm:text-lg font-medium text-[#7C3AED]">ফটো গ্যালারি</p>
+        <p className="text-sm font-bold text-[#7C3AED]">ফটো গ্যালারি</p>
         <h1 className="font-heading text-3xl sm:text-4xl font-bold text-[#1F1930]">
           মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিসের ইভেন্ট গ্যালারি
         </h1>
-        <p className="text-[17px] sm:text-lg lg:text-xl text-[#4B445C] leading-relaxed">
+        <p className="text-base text-[#4B445C]">
           বিয়ে, বৌভাত, কর্পোরেট সেমিনার, ফ্লোরাল গেট, ক্যাটারিং ও প্রফেশনাল সাউন্ড সিস্টেমের বাস্তব প্রজেক্টসমূহ।
         </p>
       </div>
 
       {/* Category Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2 mb-10 pb-4 border-b border-[#EDE6F5]">
+      <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 mb-10 pb-4 border-b border-[#EDE6F5] overflow-x-auto sm:overflow-visible -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {GALLERY_CATEGORIES.map((c) => (
           <button
             key={c.key}
             type="button"
             onClick={() => setActiveCat(c.key)}
-            className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-colors whitespace-nowrap cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-colors whitespace-nowrap cursor-pointer ${
               activeCat === c.key
                 ? 'bg-[#FF3558] text-white font-bold'
-                : 'bg-white border border-[#EDE6F5] font-medium text-[#4B445C] hover:bg-[#FFF1F8]'
+                : 'bg-white border border-[#EDE6F5] font-semibold text-[#4B445C] hover:bg-[#FFF1F8]'
             }`}
           >
             {c.label}
@@ -91,13 +88,8 @@ export function GalleryPage() {
               type="button"
               onClick={() => setPreviewItem(item)}
               data-testid="gallery-card"
-              initial={{
-                opacity: 0,
-                x: idx % 2 === 0 ? -36 : 36,
-                y: 24,
-                rotate: idx % 2 === 0 ? -1.5 : 1.5,
-              }}
-              whileInView={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.12 }}
               transition={{ duration: 0.5, delay: (idx % 6) * 0.08, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -6 }}
@@ -111,10 +103,10 @@ export function GalleryPage() {
                 />
               </div>
               <div className="p-4 flex-1 flex flex-col justify-between w-full">
-                <p className="text-sm sm:text-[15px] lg:text-base text-[#7C3AED] truncate">
+                <p className="text-xs text-[#7C3AED] truncate">
                   {item.category_bn} <span aria-hidden="true">·</span> {item.event_location_bn}
                 </p>
-                <h2 className="font-heading text-lg font-bold text-[#1F1930] mt-1.5 line-clamp-2 min-h-[3.25rem]">
+                <h2 className="font-heading text-base font-bold text-[#1F1930] mt-1.5 line-clamp-2 min-h-[2.75rem]">
                   {item.title_bn}
                 </h2>
               </div>
@@ -138,8 +130,8 @@ export function GalleryPage() {
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#EDE6F5]">
               <div>
-                <h3 className="font-heading text-lg font-black text-[#1F1930]">{previewItem.title_bn}</h3>
-                <p className="text-sm sm:text-base text-[#6B5E80]">
+                <h3 className="font-heading text-lg font-bold text-[#1F1930]">{previewItem.title_bn}</h3>
+                <p className="text-xs text-[#6B5E80]">
                   {previewItem.category_bn} · {previewItem.event_location_bn}
                 </p>
               </div>

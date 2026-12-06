@@ -98,7 +98,7 @@ export function AdminCustomers() {
           <div className="p-8 text-center text-sm text-[#6B5E80]">লোড হচ্ছে...</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+            <table data-stack className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-[#F8F7FA] border-b border-[#EDE6F5] text-xs font-semibold text-[#5E5470]">
                   <th className="py-3 px-4">গ্রাহকের নাম</th>
@@ -154,20 +154,20 @@ export function AdminCustomers() {
             <form onSubmit={saveCustomer} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium mb-1">নাম</label>
+                  <label className="block text-xs font-bold mb-1">নাম</label>
                   <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium mb-1">মোবাইল</label>
+                  <label className="block text-xs font-bold mb-1">মোবাইল</label>
                   <input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">ঠিকানা</label>
+                <label className="block text-xs font-bold mb-1">ঠিকানা</label>
                 <input value={editAddress} onChange={(e) => setEditAddress(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">অভ্যন্তরীণ নোট</label>
+                <label className="block text-xs font-bold mb-1">অভ্যন্তরীণ নোট</label>
                 <textarea rows={2} value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
               </div>
               <button type="submit" className="px-4 py-2 rounded-lg text-xs font-bold bg-[#FF3558] hover:bg-[#E11D48] text-white transition-colors cursor-pointer">

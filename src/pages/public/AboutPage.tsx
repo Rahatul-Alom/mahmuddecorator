@@ -11,14 +11,14 @@ export function AboutPage() {
       {/* Intro Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div className="lg:col-span-6 space-y-5">
-          <p className="text-base sm:text-lg font-medium text-[#7C3AED]">আমাদের পরিচয়</p>
+          <p className="text-sm font-bold text-[#7C3AED]">আমাদের পরিচয়</p>
           <h1 className="font-heading text-3xl sm:text-4xl font-bold text-[#1F1930] leading-tight">
-            মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিস — আভিজাত্য ও আস্থার ৪০ বছরের ঐতিহ্য
+            মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিস — আভিজাত্য ও আস্থার ১২ বছরের ঐতিহ্য
           </h1>
-          <p className="text-[17px] sm:text-lg lg:text-[19px] text-[#4B445C] leading-relaxed">
-            দীর্ঘদিন ধরে যাত্রা শুরু করে মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিস আজ ঢাকা এবং সমগ্র বাংলাদেশের অন্যতম নির্ভরযোগ্য ইভেন্ট ডেকোরেশন, ওয়েডিং ম্যানেজমেন্ট ও প্রফেশনাল সাউন্ড সিস্টেম রেন্টাল প্রতিষ্ঠানে পরিণত হয়েছে।
+          <p className="text-base text-[#4B445C] leading-relaxed">
+            ২০১৪ সালে যাত্রা শুরু করে মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিস আজ ঢাকা এবং সমগ্র বাংলাদেশের অন্যতম নির্ভরযোগ্য ইভেন্ট ডেকোরেশন, ওয়েডিং ম্যানেজমেন্ট ও প্রফেশনাল সাউন্ড সিস্টেম রেন্টাল প্রতিষ্ঠানে পরিণত হয়েছে।
           </p>
-          <p className="text-[17px] sm:text-lg lg:text-[19px] text-[#4B445C] leading-relaxed">
+          <p className="text-base text-[#4B445C] leading-relaxed">
             আমাদের মূল লক্ষ্য হলো প্রতিটি পারিবারিক বা কর্পোরেট আয়োজনকে ঝামেলামুক্ত, সময়নিষ্ঠ এবং নান্দনিক করে তোলা। তাজা ফুলের কারুকাজ থেকে শুরু করে উচ্চক্ষমতার লাইন অ্যারে সাউন্ড সিস্টেম—সবকিছুই আমাদের নিজস্ব দক্ষ টিম দ্বারা পরিচালিত হয়।
           </p>
           <div className="pt-2">
@@ -44,13 +44,13 @@ export function AboutPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl border border-[#EDE6F5] p-7 space-y-3">
           <h2 className="font-heading text-2xl font-bold text-[#1F1930]">আমাদের লক্ষ্য (মিশন)</h2>
-          <p className="text-base sm:text-[17px] lg:text-lg text-[#4B445C] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#4B445C] leading-relaxed">
             আধুনিক ডিজাইন, উন্নতমানের সাউন্ড টেকনোলজি এবং স্বচ্ছ বাজেট ব্যবস্থাপনার মাধ্যমে প্রতিটি গ্রাহককে শতভাগ সন্তুষ্ট রাখা এবং ইভেন্টের দিনটিকে স্মরণীয় করে তোলা।
           </p>
         </div>
         <div className="bg-[#FFF1F8]/70 rounded-2xl border border-[#F7B6DC] p-7 space-y-3">
           <h2 className="font-heading text-2xl font-bold text-[#1F1930]">আমাদের ভিশন</h2>
-          <p className="text-base sm:text-[17px] lg:text-lg text-[#4B445C] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#4B445C] leading-relaxed">
             বাংলাদেশের ইভেন্ট ম্যানেজমেন্ট ও প্রো-অডিও রেন্টাল খাতে ডিজিটাল ও নির্ভরযোগ্য সেবার মানদণ্ড তৈরি করা, যেখানে গ্রাহক ঘরে বসেই প্রাপ্যতা যাচাই ও স্বচ্ছ বুকিং করতে পারবেন।
           </p>
         </div>
@@ -62,7 +62,7 @@ export function AboutPage() {
           <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#1F1930]">
             দক্ষ পেশাদার টিম ও গ্রাহকদের আস্থার কারণ
           </h2>
-          <p className="text-base sm:text-[17px] lg:text-lg text-[#4B445C]">
+          <p className="text-sm sm:text-base text-[#4B445C]">
             আমাদের প্রতিটি বিভাগ আলাদা অভিজ্ঞ টিম লিডারের তত্ত্বাবধানে পরিচালিত হয়।
           </p>
         </div>
@@ -74,9 +74,9 @@ export function AboutPage() {
             { name: 'তাসনিম আক্তার', role: 'হেড অব ফ্লোরাল ও স্টেজ ডিজাইন', exp: `${toBengaliDigits(7)} বছরের অভিজ্ঞতা` },
           ].map((member, idx) => (
             <div key={idx} className="p-5 rounded-xl border border-[#EDE6F5] bg-[#F8F7FA] space-y-1.5">
-              <h3 className="font-heading text-xl font-black text-[#1F1930]">{member.name}</h3>
-              <p className="text-base font-medium text-[#7C3AED]">{member.role}</p>
-              <p className="text-sm sm:text-[15px] text-[#5E5470]">{member.exp}</p>
+              <h3 className="font-heading text-lg font-bold text-[#1F1930]">{member.name}</h3>
+              <p className="text-sm font-bold text-[#7C3AED]">{member.role}</p>
+              <p className="text-xs text-[#5E5470]">{member.exp}</p>
             </div>
           ))}
         </div>

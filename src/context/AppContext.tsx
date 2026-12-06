@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { Service, ServiceCategory, WebsiteSettings } from '../types';
-import { apiFetch } from '../utils/api';
-import { DEFAULT_CATEGORIES, DEFAULT_SERVICES } from '../data/defaultCatalog';
+import { apiFetch, UNAUTHORIZED_EVENT } from '../utils/api';
 
 interface AdminSession {
   adminId: string;
@@ -21,6 +20,8 @@ interface AppContextValue {
   adminToken: string | null;
   adminUser: AdminSession | null;
   setAdminAuth: (token: string | null, user: AdminSession | null) => void;
+  logoutAdmin: () => Promise<void>;
+  authChecking: boolean;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -82,15 +83,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         apiFetch<Service[]>('/api/services'),
       ]);
       setSettings(s);
-      setCategories(cats.length > 0 ? cats : DEFAULT_CATEGORIES);
-      setServices(srvs.length > 0 ? srvs : DEFAULT_SERVICES);
-      if (s.seo_title_bn) {
-        document.title = s.seo_title_bn;
-      }
+      setCategories(cats);
+      setServices(srvs);
     } catch {
-      // Keep default fallback catalog and settings if backend API is unavailable
-      setCategories((prev) => (prev.length > 0 ? prev : DEFAULT_CATEGORIES));
-      setServices((prev) => (prev.length > 0 ? prev : DEFAULT_SERVICES));
+      // Keep default fallback settings if network transiently fails
     } finally {
       setLoadingPublic(false);
     }
@@ -103,6 +99,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setAdminAuth = useCallback((token: string | null, user: AdminSession | null) => {
     setAdminToken(token);
     setAdminUser(user);
+  }, []);
+
+  // পেজ রিফ্রেশ করলেও অ্যাডমিন লগইন থাকে: HttpOnly কুকি থেকে সেশন পুনরুদ্ধার (টোকেন শুধু মেমোরিতে থাকে)
+  const [authChecking, setAuthChecking] = useState<boolean>(() => window.location.pathname.startsWith('/admin'));
+  useEffect(() => {
+    if (!window.location.pathname.startsWith('/admin')) return;
+    apiFetch<{ token: string; admin: AdminSession }>('/api/admin/auth/session')
+      .then((res) => setAdminAuth(res.token, res.admin))
+      .catch(() => {})
+      .finally(() => setAuthChecking(false));
+  }, [setAdminAuth]);
+
+  const logoutAdmin = useCallback(async () => {
+    try {
+      await apiFetch('/api/admin/auth/logout', { method: 'POST' });
+    } catch {
+      // কুকি মুছতে না পারলেও স্থানীয় সেশন বন্ধ হবে
+    }
+    setAdminToken(null);
+    setAdminUser(null);
+  }, []);
+
+  // কোনো অ্যাডমিন API 401 দিলে (সেশন শেষ) স্বয়ংক্রিয়ভাবে লগইন পেজে নেওয়া হয়
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setAdminToken(null);
+      setAdminUser(null);
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
   return (
@@ -118,6 +144,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         adminToken,
         adminUser,
         setAdminAuth,
+        logoutAdmin,
+        authChecking,
       }}
     >
       {children}

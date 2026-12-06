@@ -175,7 +175,7 @@ export function AdminInvoices() {
       {tab === 'invoices' ? (
         <div className="no-print bg-white rounded-xl border border-[#EDE6F5] overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+            <table data-stack className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-[#F8F7FA] border-b border-[#EDE6F5] text-xs font-semibold text-[#5E5470]">
                   <th className="py-3 px-4">ইনভয়েস নং</th>
@@ -255,7 +255,7 @@ export function AdminInvoices() {
       ) : (
         <div className="no-print bg-white rounded-xl border border-[#EDE6F5] overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+            <table data-stack className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-[#F8F7FA] border-b border-[#EDE6F5] text-xs font-semibold text-[#5E5470]">
                   <th className="py-3 px-4">তারিখ</th>
@@ -298,7 +298,7 @@ export function AdminInvoices() {
             </div>
             <form onSubmit={handleCreateInvoice} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium mb-1">বুকিং নির্বাচন করুন *</label>
+                <label className="block text-xs font-bold mb-1">বুকিং নির্বাচন করুন *</label>
                 <select value={bookingId} onChange={(e) => setBookingId(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white">
                   {bookings.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -309,16 +309,16 @@ export function AdminInvoices() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium mb-1">অতিরিক্ত চার্জ (৳)</label>
+                  <label className="block text-xs font-bold mb-1">অতিরিক্ত চার্জ (৳)</label>
                   <input type="number" min={0} value={addCharges} onChange={(e) => setAddCharges(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium mb-1">বিশেষ ছাড় (৳)</label>
+                  <label className="block text-xs font-bold mb-1">বিশেষ ছাড় (৳)</label>
                   <input type="number" min={0} value={discount} onChange={(e) => setDiscount(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">ইনভয়েস নোট</label>
+                <label className="block text-xs font-bold mb-1">ইনভয়েস নোট</label>
                 <input value={invNotes} onChange={(e) => setInvNotes(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
               </div>
               <button type="submit" className="w-full py-2.5 rounded-lg text-sm font-bold text-white bg-[#FF3558] hover:bg-[#E11D48] transition-colors cursor-pointer">
@@ -346,12 +346,12 @@ export function AdminInvoices() {
             </div>
             <form onSubmit={handleAddPayment} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium mb-1">টাকার পরিমাণ (৳) *</label>
+                <label className="block text-xs font-bold mb-1">টাকার পরিমাণ (৳) *</label>
                 <input type="number" min={1} required value={payAmount} onChange={(e) => setPayAmount(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium mb-1">পেমেন্টের ধরন</label>
+                  <label className="block text-xs font-bold mb-1">পেমেন্টের ধরন</label>
                   <select value={payType} onChange={(e) => setPayType(e.target.value as 'advance' | 'partial' | 'final' | 'refund')} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white">
                     <option value="advance">অগ্রিম পেমেন্ট</option>
                     <option value="partial">আংশিক পেমেন্ট</option>
@@ -360,7 +360,7 @@ export function AdminInvoices() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium mb-1">পেমেন্ট মাধ্যম</label>
+                  <label className="block text-xs font-bold mb-1">পেমেন্ট মাধ্যম</label>
                   <select value={payMethod} onChange={(e) => setPayMethod(e.target.value as PaymentMethod)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white">
                     <option value="cash">নগদ (ক্যাশ)</option>
                     <option value="bkash">বিকাশ</option>
@@ -371,7 +371,7 @@ export function AdminInvoices() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">ট্রানজেকশন রেফারেন্স</label>
+                <label className="block text-xs font-bold mb-1">ট্রানজেকশন রেফারেন্স</label>
                 <input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="যেমন: TrxID বা রসিদ নম্বর" className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
               </div>
               <button type="submit" className="w-full py-2.5 rounded-lg text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">

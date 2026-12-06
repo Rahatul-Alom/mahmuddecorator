@@ -10,6 +10,7 @@ import {
   toBengaliDigits,
 } from '../../utils/bengali';
 import type { BookingStatus, PaymentMethod } from '../../types';
+import { getTodayISO } from '../../utils/bookingLogic';
 
 interface ReportPayload {
   bookings: Array<{
@@ -82,7 +83,7 @@ export function AdminReports() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `mahmud-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `mahmud-report-${getTodayISO()}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -119,15 +120,15 @@ export function AdminReports() {
       {/* Filters */}
       <div className="no-print bg-white rounded-xl border border-[#EDE6F5] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
-          <label className="block text-xs font-medium mb-1">শুরুর তারিখ</label>
+          <label className="block text-xs font-bold mb-1">শুরুর তারিখ</label>
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
         </div>
         <div>
-          <label className="block text-xs font-medium mb-1">শেষ তারিখ</label>
+          <label className="block text-xs font-bold mb-1">শেষ তারিখ</label>
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
         </div>
         <div>
-          <label className="block text-xs font-medium mb-1">বুকিং স্ট্যাটাস</label>
+          <label className="block text-xs font-bold mb-1">বুকিং স্ট্যাটাস</label>
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white">
             <option value="all">সকল স্ট্যাটাস</option>
             <option value="confirmed">কনফার্ম</option>
@@ -137,7 +138,7 @@ export function AdminReports() {
           </select>
         </div>
         <div>
-          <label className="block text-xs font-medium mb-1">সার্ভিস</label>
+          <label className="block text-xs font-bold mb-1">সার্ভিস</label>
           <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white">
             <option value="all">সকল সার্ভিস</option>
             {services.map((s) => (
@@ -175,7 +176,7 @@ export function AdminReports() {
           বুকিং ও ইনভয়েস বিস্তারিত রিপোর্ট
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+          <table data-stack className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-[#F8F7FA] border-b border-[#EDE6F5] text-xs font-semibold text-[#5E5470]">
                 <th className="py-3 px-4">বুকিং আইডি</th>
@@ -210,7 +211,7 @@ export function AdminReports() {
           পেমেন্ট লেনদেন হিস্টোরি
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+          <table data-stack className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-[#F8F7FA] border-b border-[#EDE6F5] text-xs font-semibold text-[#5E5470]">
                 <th className="py-3 px-4">তারিখ</th>

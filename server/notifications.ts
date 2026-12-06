@@ -125,6 +125,7 @@ export async function sendSmsViaGateway(
         number: phone,
         message: messageBn,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
       return {
@@ -168,6 +169,7 @@ export async function sendEmailViaResend(
         subject,
         text: textBody,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
       return {

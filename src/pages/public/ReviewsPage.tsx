@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Star } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
-import { DEFAULT_REVIEWS } from '../../data/defaultCatalog';
 import { useApp } from '../../context/AppContext';
 import { formatBengaliDate, toBengaliDigits } from '../../utils/bengali';
 import type { Review } from '../../types';
@@ -24,7 +23,7 @@ export function ReviewsPage() {
     setLoading(true);
     apiFetch<Review[]>('/api/reviews')
       .then(setReviews)
-      .catch(() => setReviews(DEFAULT_REVIEWS))
+      .catch(() => setReviews([]))
       .finally(() => setLoading(false));
   }, []);
 
@@ -58,11 +57,11 @@ export function ReviewsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <div className="max-w-3xl space-y-3 mb-10">
-        <p className="text-base sm:text-lg font-medium text-[#7C3AED]">গ্রাহক সন্তুষ্টি</p>
+        <p className="text-sm font-bold text-[#7C3AED]">গ্রাহক সন্তুষ্টি</p>
         <h1 className="font-heading text-3xl sm:text-4xl font-bold text-[#1F1930]">
           গ্রাহকদের রিভিউ ও অভিজ্ঞতা
         </h1>
-        <p className="text-[17px] sm:text-lg lg:text-xl text-[#4B445C] leading-relaxed">
+        <p className="text-base text-[#4B445C]">
           মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিসের সেবা গ্রহণকারী সম্মানিত গ্রাহকদের অনুমোদিত মতামত।
         </p>
       </div>
@@ -83,8 +82,8 @@ export function ReviewsPage() {
               <article key={r.id} className="bg-white rounded-xl border border-[#EDE6F5] p-6 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-lg font-bold text-[#1F1930]">{r.customer_name}</h2>
-                    <p className="text-sm sm:text-[15px] text-[#6B5E80]">
+                    <h2 className="text-base font-bold text-[#1F1930]">{r.customer_name}</h2>
+                    <p className="text-xs text-[#6B5E80]">
                       {r.event_category_bn} <span aria-hidden="true">·</span> {formatBengaliDate(r.review_date)}
                     </p>
                   </div>
@@ -98,7 +97,7 @@ export function ReviewsPage() {
                     ))}
                   </div>
                 </div>
-                <p className="text-base sm:text-[17px] lg:text-lg text-[#362E46] leading-relaxed">{r.comment_bn}</p>
+                <p className="text-sm sm:text-base text-[#362E46] leading-relaxed">{r.comment_bn}</p>
               </article>
             ))
           )}
@@ -108,7 +107,7 @@ export function ReviewsPage() {
         <div className="lg:col-span-5 bg-white rounded-2xl border border-[#EDE6F5] p-6 sm:p-7 space-y-5">
           <div className="space-y-1">
             <h2 className="font-heading text-2xl font-bold text-[#1F1930]">আপনার মতামত দিন</h2>
-            <p className="text-sm sm:text-[15px] text-[#6B5E80]">
+            <p className="text-xs text-[#6B5E80]">
               আমাদের সেবা সম্পর্কে আপনার অভিজ্ঞতা শেয়ার করুন (অ্যাডমিন অনুমোদনের পর প্রকাশিত হবে)।
             </p>
           </div>
@@ -125,7 +124,7 @@ export function ReviewsPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="rev-name" className="block text-sm font-medium text-[#1F1930] mb-1">
+              <label htmlFor="rev-name" className="block text-sm font-bold text-[#1F1930] mb-1">
                 আপনার নাম *
               </label>
               <input
@@ -140,7 +139,7 @@ export function ReviewsPage() {
             </div>
 
             <div>
-              <label htmlFor="rev-cat" className="block text-sm font-medium text-[#1F1930] mb-1">
+              <label htmlFor="rev-cat" className="block text-sm font-bold text-[#1F1930] mb-1">
                 ইভেন্টের ধরন *
               </label>
               <select
@@ -158,7 +157,7 @@ export function ReviewsPage() {
             </div>
 
             <div>
-              <label htmlFor="rev-srv" className="block text-sm font-medium text-[#1F1930] mb-1">
+              <label htmlFor="rev-srv" className="block text-sm font-bold text-[#1F1930] mb-1">
                 সার্ভিস (ঐচ্ছিক)
               </label>
               <select
@@ -198,7 +197,7 @@ export function ReviewsPage() {
             </div>
 
             <div>
-              <label htmlFor="rev-comment" className="block text-sm font-medium text-[#1F1930] mb-1">
+              <label htmlFor="rev-comment" className="block text-sm font-bold text-[#1F1930] mb-1">
                 আপনার মতামত *
               </label>
               <textarea

@@ -92,27 +92,27 @@ export function AdminSettings() {
       <form onSubmit={handleSave} className="bg-white rounded-2xl border border-[#EDE6F5] p-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium mb-1">প্রতিষ্ঠানের নাম (বাংলা)</label>
+            <label className="block text-xs font-bold mb-1">প্রতিষ্ঠানের নাম (বাংলা)</label>
             <input value={form.business_name_bn} onChange={(e) => setForm({ ...form, business_name_bn: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">লোগো টেক্সট</label>
+            <label className="block text-xs font-bold mb-1">লোগো টেক্সট</label>
             <input value={form.logo_text_bn} onChange={(e) => setForm({ ...form, logo_text_bn: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">প্রাথমিক মোবাইল নম্বর</label>
+            <label className="block text-xs font-bold mb-1">প্রাথমিক মোবাইল নম্বর</label>
             <input value={form.primary_phone} onChange={(e) => setForm({ ...form, primary_phone: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">WhatsApp নম্বর (দেশের কোডসহ)</label>
+            <label className="block text-xs font-bold mb-1">WhatsApp নম্বর (দেশের কোডসহ)</label>
             <input value={form.whatsapp_number} onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">অফিসিয়াল ইমেইল</label>
+            <label className="block text-xs font-bold mb-1">অফিসিয়াল ইমেইল</label>
             <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">কার্যদিবস ও সময়সূচি</label>
+            <label className="block text-xs font-bold mb-1">কার্যদিবস ও সময়সূচি</label>
             <input value={form.business_hours_bn} onChange={(e) => setForm({ ...form, business_hours_bn: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
         </div>
@@ -140,7 +140,7 @@ export function AdminSettings() {
               <button
                 type="button"
                 onClick={() => setForm({ ...form, logo_url: '/logo.svg' })}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#DDD3EC] bg-white text-xs font-medium text-[#5E5470] hover:text-[#1F1930] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#DDD3EC] bg-white text-xs font-semibold text-[#5E5470] hover:text-[#1F1930] cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>ডিফল্ট</span>
@@ -148,7 +148,7 @@ export function AdminSettings() {
             </div>
           </div>
           <div>
-            <label htmlFor="adm-logo-url" className="block text-xs font-medium mb-1">লোগো ছবির ইউআরএল</label>
+            <label htmlFor="adm-logo-url" className="block text-xs font-bold mb-1">লোগো ছবির ইউআরএল</label>
             <input
               id="adm-logo-url"
               type="text"
@@ -161,38 +161,38 @@ export function AdminSettings() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium mb-1">ব্যবসার ঠিকানা</label>
+          <label className="block text-xs font-bold mb-1">ব্যবসার ঠিকানা</label>
           <input value={form.address_bn} onChange={(e) => setForm({ ...form, address_bn: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-medium mb-1">Google Maps লিংক</label>
+            <label className="block text-xs font-bold mb-1">Google Maps লিংক</label>
             <input value={form.google_maps_url} onChange={(e) => setForm({ ...form, google_maps_url: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">Facebook লিংক</label>
+            <label className="block text-xs font-bold mb-1">Facebook লিংক</label>
             <input value={form.facebook_url} onChange={(e) => setForm({ ...form, facebook_url: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">Instagram লিংক</label>
+            <label className="block text-xs font-bold mb-1">Instagram লিংক</label>
             <input value={form.instagram_url} onChange={(e) => setForm({ ...form, instagram_url: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium mb-1">SEO শিরোনাম</label>
+            <label className="block text-xs font-bold mb-1">SEO শিরোনাম</label>
             <input value={form.seo_title_bn} onChange={(e) => setForm({ ...form, seo_title_bn: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">ফুটার টেক্সট</label>
+            <label className="block text-xs font-bold mb-1">ফুটার টেক্সট</label>
             <input value={form.footer_text_bn} onChange={(e) => setForm({ ...form, footer_text_bn: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-medium mb-1">SEO বিবরণ</label>
+          <label className="block text-xs font-bold mb-1">SEO বিবরণ</label>
           <textarea rows={2} value={form.seo_description_bn} onChange={(e) => setForm({ ...form, seo_description_bn: e.target.value })} className="w-full px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm" />
         </div>
 
@@ -231,7 +231,7 @@ export function AdminSettings() {
               {messages.map((m) => (
                 <div key={m.id} className="py-3 text-xs space-y-1">
                   <p className="font-bold text-[#1F1930]">{m.name} · {m.phone}</p>
-                  <p className="font-medium text-[#7C3AED]">{m.subject}</p>
+                  <p className="font-bold text-[#7C3AED]">{m.subject}</p>
                   <p className="text-[#4B445C]">{m.message}</p>
                 </div>
               ))}
@@ -246,7 +246,7 @@ export function AdminSettings() {
               <div key={a.id} className="py-2.5 text-xs space-y-0.5">
                 <p className="font-semibold text-[#1F1930]">{a.action_bn}</p>
                 <p className="text-[#4B445C]">{a.details_bn || a.entity_type}</p>
-                <p className="text-[11px] text-[#6B5E80]">{a.admin_email} · {formatBengaliDateTime(a.created_at)}</p>
+                <p className="text-xs text-[#6B5E80]">{a.admin_email} · {formatBengaliDateTime(a.created_at)}</p>
               </div>
             ))}
           </div>

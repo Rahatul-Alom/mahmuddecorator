@@ -13,20 +13,21 @@ import {
   toBengaliDigits,
 } from '../../utils/bengali';
 import type { AvailabilityBlock, Booking, BookingStatus } from '../../types';
+import { getTodayISO } from '../../utils/bookingLogic';
 
 type CalendarView = 'month' | 'week' | 'day' | 'agenda';
 
 export function AdminCalendar() {
   const { adminToken, services, navigate } = useApp();
   const [view, setView] = useState<CalendarView>('month');
-  const [cursorDate, setCursorDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [cursorDate, setCursorDate] = useState(() => getTodayISO());
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [blocks, setBlocks] = useState<AvailabilityBlock[]>([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [serviceFilter, setServiceFilter] = useState('all');
 
   const [selectedEvent, setSelectedEvent] = useState<Booking | null>(null);
-  const [blockDate, setBlockDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [blockDate, setBlockDate] = useState(() => getTodayISO());
   const [blockServiceId, setBlockServiceId] = useState('');
   const [blockFullDay, setBlockFullDay] = useState(true);
   const [blockStart, setBlockStart] = useState('10:00');
@@ -152,7 +153,7 @@ export function AdminCalendar() {
             type="button"
             aria-label="পূর্ববর্তী"
             onClick={() => shiftCursor(-1)}
-            className="w-9 h-9 rounded-lg border border-[#EDE6F5] flex items-center justify-center hover:bg-[#FFF1F8] cursor-pointer"
+            className="w-11 h-11 rounded-lg border border-[#EDE6F5] flex items-center justify-center hover:bg-[#FFF1F8] cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -165,7 +166,7 @@ export function AdminCalendar() {
             type="button"
             aria-label="পরবর্তী"
             onClick={() => shiftCursor(1)}
-            className="w-9 h-9 rounded-lg border border-[#EDE6F5] flex items-center justify-center hover:bg-[#FFF1F8] cursor-pointer"
+            className="w-11 h-11 rounded-lg border border-[#EDE6F5] flex items-center justify-center hover:bg-[#FFF1F8] cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -176,7 +177,7 @@ export function AdminCalendar() {
             aria-label="স্ট্যাটাস ফিল্টার"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-[#DDD3EC] text-xs bg-white"
+            className="w-full sm:w-auto sm:max-w-[16rem] px-3 min-h-11 rounded-lg border border-[#DDD3EC] text-sm font-semibold bg-white"
           >
             <option value="all">সকল স্ট্যাটাস</option>
             <option value="pending">পেন্ডিং</option>
@@ -188,7 +189,7 @@ export function AdminCalendar() {
             aria-label="সার্ভিস ফিল্টার"
             value={serviceFilter}
             onChange={(e) => setServiceFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-[#DDD3EC] text-xs bg-white"
+            className="w-full sm:w-auto sm:max-w-[16rem] px-3 min-h-11 rounded-lg border border-[#DDD3EC] text-sm font-semibold bg-white"
           >
             <option value="all">সকল সার্ভিস</option>
             {services.map((s) => (
@@ -226,16 +227,29 @@ export function AdminCalendar() {
                   return (
                     <div
                       key={iso}
-                      className={`min-h-24 p-1.5 rounded-lg border text-xs flex flex-col gap-1 ${
+                      onClick={() => {
+                        // Phones: the cell is too small for event names, so tapping opens that day
+                        if (window.matchMedia('(max-width: 639px)').matches) {
+                          setCursorDate(iso);
+                          setView('day');
+                        }
+                      }}
+                      className={`min-h-16 sm:min-h-24 p-1 sm:p-1.5 rounded-lg border text-xs flex flex-col gap-1 cursor-pointer sm:cursor-default ${
                         dayBlocks.length > 0 ? 'bg-slate-100 border-slate-300' : 'bg-white border-[#EDE6F5]'
-                      }`}
+                      } ${iso === getTodayISO() ? 'ring-2 ring-[#7C3AED] ring-offset-1' : ''}`}
                     >
                       <span className="font-bold text-[#1F1930] tabular-nums">{toBengaliDigits(dNum)}</span>
                       {dayBlocks.map((blk) => (
-                        <div key={blk.id} className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] truncate">
+                        <div key={blk.id} className="hidden sm:block px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-xs truncate">
                           ব্লক: {blk.reason_bn}
                         </div>
                       ))}
+                      <div className="sm:hidden flex flex-wrap gap-1" aria-hidden="true">
+                        {dayBlocks.length > 0 && <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />}
+                        {dayBookings.map((b) => (
+                          <span key={b.id} className={`w-2.5 h-2.5 rounded-full ${BOOKING_STATUS_META[b.status].dot}`} />
+                        ))}
+                      </div>
                       {dayBookings.map((b) => {
                         const meta = BOOKING_STATUS_META[b.status];
                         return (
@@ -243,7 +257,7 @@ export function AdminCalendar() {
                             key={b.id}
                             type="button"
                             onClick={() => setSelectedEvent(b)}
-                            className={`text-left px-1.5 py-1 rounded border text-[10px] font-medium truncate cursor-pointer ${meta.bg} ${meta.text} ${meta.border}`}
+                            className={`hidden sm:block text-left px-1.5 py-1 rounded border text-xs font-semibold truncate cursor-pointer ${meta.bg} ${meta.text} ${meta.border}`}
                           >
                             {b.customer_name}
                           </button>
@@ -268,7 +282,7 @@ export function AdminCalendar() {
                       {BENGALI_WEEKDAYS_FULL[i]} · {toBengaliDigits(iso.slice(-2))}
                     </div>
                     {dayBks.length === 0 ? (
-                      <p className="text-[11px] text-[#6B5E80]">কোনো বুকিং নেই</p>
+                      <p className="text-xs text-[#6B5E80]">কোনো বুকিং নেই</p>
                     ) : (
                       dayBks.map((b) => {
                         const meta = BOOKING_STATUS_META[b.status];
@@ -280,7 +294,7 @@ export function AdminCalendar() {
                             className={`w-full text-left p-2 rounded border text-xs space-y-0.5 cursor-pointer ${meta.bg} ${meta.text} ${meta.border}`}
                           >
                             <div className="font-bold truncate">{b.customer_name}</div>
-                            <div className="text-[10px]">{formatBengaliTime12h(b.start_time)}</div>
+                            <div className="text-xs">{formatBengaliTime12h(b.start_time)}</div>
                           </button>
                         );
                       })
@@ -381,7 +395,7 @@ export function AdminCalendar() {
             {msg && <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded p-2.5">{msg}</p>}
 
             <div>
-              <label className="block text-xs font-medium text-[#1F1930] mb-1">তারিখ *</label>
+              <label className="block text-xs font-bold text-[#1F1930] mb-1">তারিখ *</label>
               <input
                 type="date"
                 required
@@ -392,7 +406,7 @@ export function AdminCalendar() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#1F1930] mb-1">সার্ভিস (ঐচ্ছিক)</label>
+              <label className="block text-xs font-bold text-[#1F1930] mb-1">সার্ভিস (ঐচ্ছিক)</label>
               <select
                 value={blockServiceId}
                 onChange={(e) => setBlockServiceId(e.target.value)}
@@ -407,7 +421,7 @@ export function AdminCalendar() {
               </select>
             </div>
 
-            <label className="flex items-center gap-2 text-xs font-medium text-[#1F1930] cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#1F1930] cursor-pointer">
               <input type="checkbox" checked={blockFullDay} onChange={(e) => setBlockFullDay(e.target.checked)} />
               <span>সম্পূর্ণ দিন ব্লক করুন</span>
             </label>
@@ -436,7 +450,7 @@ export function AdminCalendar() {
             )}
 
             <div>
-              <label className="block text-xs font-medium text-[#1F1930] mb-1">কারণ *</label>
+              <label className="block text-xs font-bold text-[#1F1930] mb-1">কারণ *</label>
               <input
                 type="text"
                 required

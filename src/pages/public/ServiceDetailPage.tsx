@@ -4,12 +4,11 @@ import { useApp } from '../../context/AppContext';
 import { ResilientImage } from '../../components/ui/ResilientImage';
 import { CustomerAvailabilityCalendar } from '../../components/booking/CustomerAvailabilityCalendar';
 import { apiFetch } from '../../utils/api';
-import { DEFAULT_REVIEWS, DEFAULT_SERVICES } from '../../data/defaultCatalog';
 import { buildWhatsAppUrl, formatBDT, formatBengaliDate, toBengaliDigits } from '../../utils/bengali';
 import type { Review, Service } from '../../types';
 
 export function ServiceDetailPage({ slug }: { slug: string }) {
-  const { navigate, settings, services: contextServices } = useApp();
+  const { navigate, settings } = useApp();
   const [service, setService] = useState<Service | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [related, setRelated] = useState<Service[]>([]);
@@ -28,20 +27,9 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
         setRelated(res.related);
         setActiveImg(res.service.images[0]?.image_url || '');
       })
-      .catch((err) => {
-        const pool = contextServices.length > 0 ? contextServices : DEFAULT_SERVICES;
-        const match = pool.find((s) => s.slug === slug);
-        if (match) {
-          setService(match);
-          setReviews(DEFAULT_REVIEWS.filter((r) => r.service_id === match.id));
-          setRelated(pool.filter((s) => s.id !== match.id).slice(0, 3));
-          setActiveImg(match.images[0]?.image_url || '');
-        } else {
-          setError(err instanceof Error ? err.message : 'সার্ভিস লোড করতে সমস্যা হয়েছে');
-        }
-      })
+      .catch((err) => setError(err instanceof Error ? err.message : 'সার্ভিস লোড করতে সমস্যা হয়েছে'))
       .finally(() => setLoading(false));
-  }, [slug, contextServices]);
+  }, [slug]);
 
   if (loading) {
     return (
@@ -77,7 +65,7 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
         <button
           type="button"
           onClick={() => navigate('/services')}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#7C3AED] hover:text-[#1F1930] mb-6 cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#7C3AED] hover:text-[#1F1930] mb-6 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>সকল সার্ভিসে ফিরে যান</span>
@@ -110,26 +98,26 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
           {/* Info & CTAs */}
           <div className="lg:col-span-5 bg-white rounded-2xl border border-[#EDE6F5] p-6 sm:p-7 space-y-5">
             <div>
-              <p className="text-sm sm:text-base font-medium text-[#7C3AED]">
+              <p className="text-xs font-bold text-[#7C3AED]">
                 {service.category_name_bn} <span aria-hidden="true">·</span> দৈনিক ধারণক্ষমতা: {toBengaliDigits(service.daily_capacity)}টি ইভেন্ট
               </p>
               <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[#1F1930] mt-2">{service.title_bn}</h1>
             </div>
-            <p className="text-base sm:text-lg lg:text-[19px] text-[#4B445C] leading-relaxed">{service.full_description_bn}</p>
+            <p className="text-sm sm:text-base text-[#4B445C] leading-relaxed">{service.full_description_bn}</p>
 
             <div className="pt-2 border-t border-[#F3EDF8]">
-              <span className="text-xs sm:text-sm text-[#6B5E80]">শুরুর প্যাকেজ মূল্য</span>
-              <p className="text-2xl sm:text-3xl font-bold text-[#7C3AED] tabular-nums mt-0.5">
+              <span className="text-xs text-[#6B5E80]">শুরুর প্যাকেজ মূল্য</span>
+              <p className="text-2xl font-bold text-[#7C3AED] tabular-nums mt-0.5">
                 {formatBDT(service.starting_price)}
               </p>
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-base sm:text-lg font-semibold text-[#1F1930]">সার্ভিসের মূল বৈশিষ্ট্যসমূহ</h2>
+              <h2 className="text-sm font-semibold text-[#1F1930]">সার্ভিসের মূল বৈশিষ্ট্যসমূহ</h2>
               <ul className="space-y-2">
                 {service.features_bn.map((f, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-base sm:text-[17px] lg:text-lg text-[#362E46] leading-relaxed">
-                    <Check className="w-4 h-4 text-[#7C3AED] shrink-0 mt-1" aria-hidden="true" />
+                  <li key={idx} className="flex items-start gap-2 text-sm text-[#362E46]">
+                    <Check className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{f}</span>
                   </li>
                 ))}
@@ -174,17 +162,17 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-heading text-xl font-black text-[#1F1930]">{pkg.name_bn}</h3>
+                    <h3 className="font-heading text-xl font-bold text-[#1F1930]">{pkg.name_bn}</h3>
                     {pkg.is_popular && (
                       <span className="text-xs font-semibold text-[#7C3AED]">জনপ্রিয়</span>
                     )}
                   </div>
-                  <p className="text-base sm:text-[17px] lg:text-lg text-[#4B445C] leading-relaxed">{pkg.description_bn}</p>
-                  <p className="text-2xl sm:text-3xl font-bold text-[#7C3AED] tabular-nums">{formatBDT(pkg.price)}</p>
+                  <p className="text-sm text-[#4B445C]">{pkg.description_bn}</p>
+                  <p className="text-2xl font-bold text-[#7C3AED] tabular-nums">{formatBDT(pkg.price)}</p>
                   <ul className="space-y-2 pt-2 border-t border-[#F3EDF8]">
                     {pkg.features_bn.map((feat, idx) => (
-                      <li key={idx} className="flex items-start gap-2 text-base sm:text-[17px] lg:text-lg text-[#362E46] leading-relaxed">
-                        <Check className="w-4 h-4 text-[#7C3AED] shrink-0 mt-1" aria-hidden="true" />
+                      <li key={idx} className="flex items-start gap-2 text-sm text-[#362E46]">
+                        <Check className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" aria-hidden="true" />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -207,7 +195,7 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
         <div className="space-y-4">
           <h2 className="font-heading text-2xl font-bold text-[#1F1930]">সার্ভিসের তারিখ প্রাপ্যতা দেখুন</h2>
-          <p className="text-base sm:text-[17px] lg:text-lg text-[#4B445C] leading-relaxed">
+          <p className="text-sm text-[#4B445C]">
             পছন্দের সবুজ বা কমলা তারিখে ক্লিক করে সরাসরি সেই তারিখের জন্য বুকিং শুরু করতে পারেন।
           </p>
           <CustomerAvailabilityCalendar
@@ -216,7 +204,7 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
             onSelectDate={(d) => setPreviewDate(d)}
           />
           {previewDate && (
-            <div className="flex items-center justify-between bg-[#FFF1F8] border border-[#F7B6DC] rounded-lg px-4 py-3 text-sm sm:text-base">
+            <div className="flex items-center justify-between bg-[#FFF1F8] border border-[#F7B6DC] rounded-lg px-4 py-3 text-sm">
               <span>নির্বাচিত তারিখ: <strong>{formatBengaliDate(previewDate)}</strong></span>
               <button
                 type="button"
@@ -232,7 +220,7 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
         <div className="space-y-4">
           <h2 className="font-heading text-2xl font-bold text-[#1F1930]">গ্রাহক রিভিউ</h2>
           {reviews.length === 0 ? (
-            <div className="bg-white rounded-xl border border-[#EDE6F5] p-6 text-base text-[#4B445C]">
+            <div className="bg-white rounded-xl border border-[#EDE6F5] p-6 text-sm text-[#4B445C]">
               এই সার্ভিসে এখনো কোনো রিভিউ যুক্ত হয়নি।
             </div>
           ) : (
@@ -240,14 +228,14 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
               {reviews.map((r) => (
                 <div key={r.id} className="bg-white rounded-xl border border-[#EDE6F5] p-5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-base text-[#1F1930]">{r.customer_name}</span>
+                    <span className="font-semibold text-sm text-[#1F1930]">{r.customer_name}</span>
                     <div className="flex items-center gap-0.5">
                       {Array.from({ length: r.rating }).map((_, i) => (
                         <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
                       ))}
                     </div>
                   </div>
-                  <p className="text-base sm:text-[17px] lg:text-lg text-[#4B445C] leading-relaxed">{r.comment_bn}</p>
+                  <p className="text-sm text-[#4B445C]">{r.comment_bn}</p>
                 </div>
               ))}
             </div>
@@ -274,8 +262,8 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
                   />
                 </div>
                 <div className="p-4">
-                  <h3 className="font-heading text-lg sm:text-xl font-black text-[#1F1930]">{rel.title_bn}</h3>
-                  <p className="text-base sm:text-lg font-semibold text-[#7C3AED] mt-1 tabular-nums">
+                  <h3 className="font-heading text-lg font-bold text-[#1F1930]">{rel.title_bn}</h3>
+                  <p className="text-sm font-semibold text-[#7C3AED] mt-1 tabular-nums">
                     {formatBDT(rel.starting_price)} থেকে
                   </p>
                 </div>

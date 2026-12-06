@@ -3,6 +3,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/public/Navbar';
 import { Footer } from './components/public/Footer';
 import { FloatingWhatsApp } from './components/public/FloatingWhatsApp';
+import { SeoManager } from './components/SeoManager';
 import { HomePage } from './pages/public/HomePage';
 import { ServicesPage } from './pages/public/ServicesPage';
 import { ServiceDetailPage } from './pages/public/ServiceDetailPage';
@@ -28,11 +29,18 @@ import { AdminReports } from './pages/admin/AdminReports';
 import { AdminSettings } from './pages/admin/AdminSettings';
 
 function AppRouter() {
-  const { currentPath, adminToken, navigate } = useApp();
+  const { currentPath, adminToken, navigate, authChecking } = useApp();
   const pathOnly = currentPath.split('?')[0].replace(/\/+$/, '') || '/';
 
   // Admin routes
   if (pathOnly === '/admin' || pathOnly.startsWith('/admin/')) {
+    if (authChecking) {
+      return (
+        <div className="min-h-screen bg-[#1F1930] flex items-center justify-center" role="status" aria-live="polite">
+          <span className="text-sm font-medium text-white/80">যাচাই করা হচ্ছে...</span>
+        </div>
+      );
+    }
     if (!adminToken) {
       return <AdminLogin />;
     }
@@ -69,7 +77,7 @@ function AppRouter() {
     publicContent = (
       <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-4">
         <h1 className="font-heading text-3xl font-bold text-[#1F1930]">পাতাটি খুঁজে পাওয়া যায়নি</h1>
-        <p className="text-base sm:text-lg text-[#4B445C]">আপনি যে লিংকে প্রবেশ করেছেন তা সঠিক নয়।</p>
+        <p className="text-sm text-[#4B445C]">আপনি যে লিংকে প্রবেশ করেছেন তা সঠিক নয়।</p>
         <button
           type="button"
           onClick={() => navigate('/')}
@@ -95,6 +103,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AppProvider>
+        <SeoManager />
         <AppRouter />
       </AppProvider>
     </MotionConfig>

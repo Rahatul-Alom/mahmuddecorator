@@ -143,8 +143,8 @@ export function AdminBookings() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-[#EDE6F5] p-4 flex flex-col md:flex-row gap-3">
-        <div className="relative flex-1">
+      <div className="bg-white rounded-xl border border-[#EDE6F5] p-4 flex flex-wrap items-stretch gap-3">
+        <div className="relative flex-1 basis-full xl:basis-72 min-w-[16rem]">
           <Search className="w-4 h-4 text-[#6B5E80] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
             type="text"
@@ -152,14 +152,14 @@ export function AdminBookings() {
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && loadBookings()}
             placeholder="বুকিং আইডি, গ্রাহকের নাম, মোবাইল বা ভেন্যু দিয়ে খুঁজুন..."
-            className="w-full pl-9 pr-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm"
+            className="w-full pl-9 pr-3.5 min-h-11 py-2 rounded-lg border border-[#DDD3EC] text-sm"
           />
         </div>
         <select
           aria-label="স্ট্যাটাস ফিল্টার"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white"
+          className="flex-1 sm:flex-none min-w-0 px-3.5 min-h-11 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white"
         >
           <option value="all">সকল স্ট্যাটাস</option>
           <option value="pending">পেন্ডিং</option>
@@ -172,7 +172,7 @@ export function AdminBookings() {
           aria-label="সার্ভিস ফিল্টার"
           value={serviceFilter}
           onChange={(e) => setServiceFilter(e.target.value)}
-          className="px-3.5 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white"
+          className="flex-1 sm:flex-none min-w-0 px-3.5 min-h-11 py-2 rounded-lg border border-[#DDD3EC] text-sm bg-white"
         >
           <option value="all">সকল সার্ভিস</option>
           {services.map((s) => (
@@ -184,7 +184,7 @@ export function AdminBookings() {
         <button
           type="button"
           onClick={loadBookings}
-          className="px-4 py-2 rounded-lg text-sm font-bold bg-[#FF3558] hover:bg-[#E11D48] text-white transition-colors cursor-pointer"
+          className="px-5 min-h-11 py-2 rounded-lg text-sm font-bold bg-[#FF3558] hover:bg-[#E11D48] text-white transition-colors cursor-pointer w-full sm:w-auto"
         >
           খুঁজুন
         </button>
@@ -198,7 +198,7 @@ export function AdminBookings() {
           <div className="p-10 text-center text-sm text-[#6B5E80]">কোনো বুকিং পাওয়া যায়নি।</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+            <table data-stack className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-[#F8F7FA] border-b border-[#EDE6F5] text-xs font-semibold text-[#5E5470]">
                   <th className="py-3 px-4">বুকিং আইডি</th>
@@ -340,7 +340,7 @@ export function AdminBookings() {
             {/* Reschedule & Notes */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#1F1930] mb-1">শুরুর তারিখ</label>
+                <label className="block text-xs font-bold text-[#1F1930] mb-1">শুরুর তারিখ</label>
                 <input
                   type="date"
                   value={editDate}
@@ -353,7 +353,7 @@ export function AdminBookings() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#1F1930] mb-1">শেষ তারিখ</label>
+                <label className="block text-xs font-bold text-[#1F1930] mb-1">শেষ তারিখ</label>
                 <input
                   type="date"
                   min={editDate}
@@ -363,7 +363,7 @@ export function AdminBookings() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#1F1930] mb-1">শুরুর সময়</label>
+                <label className="block text-xs font-bold text-[#1F1930] mb-1">শুরুর সময়</label>
                 <input
                   type="time"
                   value={editStart}
@@ -372,7 +372,7 @@ export function AdminBookings() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#1F1930] mb-1">শেষ সময়</label>
+                <label className="block text-xs font-bold text-[#1F1930] mb-1">শেষ সময়</label>
                 <input
                   type="time"
                   value={editEnd}
@@ -382,7 +382,7 @@ export function AdminBookings() {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#1F1930] mb-1">ভেন্যু</label>
+              <label className="block text-xs font-bold text-[#1F1930] mb-1">ভেন্যু</label>
               <input
                 type="text"
                 value={editVenue}
@@ -391,7 +391,7 @@ export function AdminBookings() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#1F1930] mb-1">অভ্যন্তরীণ নোট (শুধু অ্যাডমিনের জন্য)</label>
+              <label className="block text-xs font-bold text-[#1F1930] mb-1">অভ্যন্তরীণ নোট (শুধু অ্যাডমিনের জন্য)</label>
               <textarea
                 rows={2}
                 value={editNotes}

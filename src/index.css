@@ -16,7 +16,7 @@
     local("SolaimanLipi Bold"),
     local("SolaimanLipi"),
     url("/fonts/NotoSansBengali-Bold.ttf") format("truetype");
-  font-weight: 700 900;
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
@@ -38,7 +38,7 @@
     local("Qayyum Book Bold"),
     local("Qayyum Book"),
     url("/fonts/NotoSerifBengali-Bold.ttf") format("truetype");
-  font-weight: 700 900;
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
@@ -54,60 +54,70 @@
   --color-brand-deep-purple: #7C3AED;
   --color-brand-dark: #1F1930;
   --color-brand-gray: #F8F7FA;
+
+  /* বাংলা হরফের যুক্তাক্ষর ছোট সাইজে পড়া কঠিন — তাই স্কেল বড়। ডেস্কটপে (১০২৪px+) আরও এক ধাপ নিচে দেখুন */
+  --text-xs: 0.9375rem;
+  --text-xs--line-height: 1.6rem;
+  --text-sm: 1.0625rem;
+  --text-sm--line-height: 1.8rem;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.95rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 2rem;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
-    font-size: 16px;
-    line-height: 1.65;
+    font-size: var(--text-base); /* শিরোনামহীন <p> ও সাধারণ লেখা এই সাইজ পায় */
+    line-height: 1.8; /* বাংলা মাত্রা/কারচিহ্নের জন্য বাড়তি লাইন-হাইট */
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: rgba(124, 58, 237, 0.12);
+    overflow-wrap: anywhere;
   }
 
-  p {
-    font-size: 16px;
-    line-height: 1.7;
+  /* ফর্ম লেবেল ও টেবিল হেডার সবসময় বোল্ড */
+  label[for],
+  th {
+    font-weight: 700;
   }
 
-  li {
-    font-size: 15px;
-    line-height: 1.65;
-  }
-
-  @media (min-width: 640px) {
-    body {
-      font-size: 17px;
-    }
-    p {
-      font-size: 17px;
-    }
-    li {
-      font-size: 16px;
+  /* মোবাইলে ইনপুট ১৬px এর কম হলে iOS জোর করে জুম করে — তাই ন্যূনতম ১৬px */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px !important;
     }
   }
 
-  @media (min-width: 1024px) {
-    body {
-      font-size: 18px;
-    }
-    p {
-      font-size: 18px;
-    }
-    li {
-      font-size: 17px;
-    }
+  /* কিবোর্ড নেভিগেশনে স্পষ্ট ফোকাস রিং */
+  :focus-visible {
+    outline: 2px solid #7c3aed;
+    outline-offset: 2px;
+  }
+
+  /* বাটন চাপলে হালকা প্রেস-ফিডব্যাক */
+  button:not(:disabled),
+  [role="button"] {
+    transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  button:not(:disabled):active {
+    transform: scale(0.97);
   }
 
   h1, h2, h3, h4, .font-heading {
     font-family: var(--font-display);
     text-wrap: balance;
-  }
-
-  h3 {
-    font-weight: 900;
   }
 
   .tabular-nums {
@@ -134,6 +144,213 @@
   animation-play-state: paused;
 }
 
+
+
+/* ডেস্কটপে টাইপ স্কেল আরও এক ধাপ বড় (Tailwind এর text-* ইউটিলিটি এই ভ্যারিয়েবলই পড়ে) */
+@media (min-width: 1024px) {
+  :root {
+    --text-xs: 1rem;
+    --text-xs--line-height: 1.7rem;
+    --text-sm: 1.125rem;
+    --text-sm--line-height: 1.95rem;
+    --text-base: 1.25rem;
+    --text-base--line-height: 2.1rem;
+    --text-lg: 1.375rem;
+    --text-lg--line-height: 2.15rem;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* SweetAlert2 কনফার্মেশন ডায়ালগ ও টোস্ট (src/utils/alerts.ts)          */
+/* ------------------------------------------------------------------ */
+.mds-swal-container { font-family: var(--font-sans); }
+.mds-swal-popup {
+  border-radius: 1.25rem !important;
+  padding: 1.75rem 1.5rem 1.5rem !important;
+  width: min(30rem, calc(100vw - 2rem)) !important;
+}
+.mds-swal-title { font-family: var(--font-display); font-weight: 700 !important; font-size: 1.5rem !important; color: #1f1930 !important; line-height: 1.5 !important; }
+.mds-swal-text { font-size: 1.0625rem !important; color: #4b445c !important; line-height: 1.8 !important; }
+.mds-swal-actions { gap: 0.75rem !important; width: 100%; margin-top: 1.25rem !important; flex-wrap: wrap; }
+.mds-swal-confirm,
+.mds-swal-cancel {
+  flex: 1 1 8rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 0.75rem;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.15s, transform 0.12s;
+}
+.mds-swal-confirm { background: #e11d48; color: #fff; }
+.mds-swal-confirm:hover { background: #be123c; }
+.mds-swal-cancel { background: #fff; color: #1f1930; border-color: #ddd3ec; }
+.mds-swal-cancel:hover { background: #f6f4fa; }
+.mds-swal-confirm:active,
+.mds-swal-cancel:active { transform: scale(0.97); }
+.mds-swal-confirm:focus-visible,
+.mds-swal-cancel:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+
+/* টোস্ট: স্টিকি অ্যাডমিন হেডারের নিচে, মোবাইলে প্রায় পূর্ণ প্রস্থ */
+.mds-toast-container.swal2-top-end { top: 4.75rem !important; right: 0.75rem !important; padding: 0 !important; }
+.mds-toast { border-radius: 0.9rem !important; padding: 0.75rem 1rem !important; box-shadow: 0 14px 34px -12px rgba(31, 25, 48, 0.35) !important; max-width: calc(100vw - 1.5rem); }
+.mds-toast-title { font-size: 1rem !important; font-weight: 700 !important; color: #1f1930 !important; line-height: 1.6 !important; }
+@media (min-width: 1024px) { .mds-toast-title { font-size: 1.0625rem !important; } }
+
+/* ------------------------------------------------------------------ */
+/* অ্যানিমেশন: অল্প, উদ্দেশ্যপূর্ণ, এবং prefers-reduced-motion সম্মানকারী   */
+/* ------------------------------------------------------------------ */
+@keyframes step-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.animate-step-in { animation: step-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* পেজ-র‍্যাপারের জন্য: ফিল-মোড "backwards" — অ্যানিমেশন শেষে transform থাকে না, নইলে ভেতরের position:fixed মোডাল
+   ভিউপোর্টের বদলে র‍্যাপারের সাপেক্ষে বসত এবং হেডার/বটম-নেভের নিচে পড়ে যেত */
+.animate-page-in { animation: fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-in { animation: fade-in 0.2s ease-out both; }
+
+@keyframes pop-in {
+  0%   { opacity: 0; transform: scale(0.6); }
+  70%  { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-pop { animation: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+.animate-slide-in-left { animation: slide-in-left 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-sheet-up { animation: sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes pop-down {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-pop-down { animation: pop-down 0.18s ease-out both; transform-origin: top right; }
+
+/* WhatsApp বাটনে প্রতি কয়েক সেকেন্ডে একবার মৃদু রিং — মনোযোগ টানে, বিরক্ত করে না */
+@keyframes soft-ring {
+  0%, 70% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+  80%     { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.45); }
+  100%    { box-shadow: 0 0 0 16px rgba(37, 211, 102, 0); }
+}
+.animate-soft-ring { animation: soft-ring 6s ease-out infinite; }
+.animate-soft-ring:hover { animation: none; }
+
+/* কার্ড হোভার: স্কেল নয় (লেখা ঝাপসা হয়), বরং হালকা উঠে আসা + ছায়া */
+.card-lift {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-4px);
+    border-color: #d8b4fe;
+    box-shadow: 0 16px 32px -14px rgba(124, 58, 237, 0.28);
+  }
+}
+
+/* স্কেলিটন শিমার (লোডিং) */
+.skeleton {
+  background: linear-gradient(90deg, #f1ecf7 25%, #faf7fd 50%, #f1ecf7 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* টাচ ডিভাইসে ন্যূনতম ৪০px ট্যাপ এলাকা (আইকন-বাটন ৪০×৪০) */
+@media (pointer: coarse) {
+  button:not(.tap-auto),
+  [role="button"],
+  select {
+    min-height: 40px;
+  }
+  button[aria-label]:not(.tap-auto),
+  a[aria-label]:not(.tap-auto) {
+    min-width: 40px;
+  }
+}
+
+/* নিরাপদ এলাকা (iPhone নচ/হোম বার) */
+.pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+
+/* ------------------------------------------------------------------ */
+/* মোবাইলে টেবিল → কার্ড (table[data-stack])                           */
+/* ------------------------------------------------------------------ */
+/* ১২৮০px এর নিচে (সাইডবারসহ জায়গা কম) সাতটি কলামের টেবিল বড় ফন্টে ঠাসা হয়ে যায় — তাই কার্ড হিসেবে দেখানো হয় */
+@media (max-width: 1279px) {
+  table[data-stack] { display: block; width: 100%; min-width: 0 !important; }
+  table[data-stack] thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  table[data-stack] tbody { display: block; }
+  /* ট্যাবলেট/ছোট ল্যাপটপে কার্ড দুই কলামে */
+  @media (min-width: 768px) {
+    table[data-stack] tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    table[data-stack] tbody tr { margin: 0 !important; }
+  }
+  table[data-stack] tbody tr {
+    display: block;
+    margin: 0 0 0.75rem;
+    padding: 0.35rem 1rem;
+    background: #fff;
+    border: 1px solid #ede6f5 !important;
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgba(31, 25, 48, 0.04);
+  }
+  table[data-stack] tbody td {
+    display: block;
+    padding: 0.7rem 0 !important;
+    border: 0 !important;
+    border-bottom: 1px dashed #ede6f5 !important;
+    text-align: right;
+    white-space: normal !important;
+    width: auto !important;
+  }
+  table[data-stack] tbody td::after { content: ""; display: table; clear: both; }
+  table[data-stack] tbody td:last-child { border-bottom: 0 !important; }
+  /* লেবেল বাঁয়ে ভাসে; একাধিক লাইনের মান (নাম + ফোন) ডানে ঠিকঠাক স্তরে সাজে */
+  table[data-stack] tbody td::before {
+    content: attr(data-label);
+    float: left;
+    max-width: 42%;
+    margin-right: 1rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #5e5470;
+    text-align: left;
+  }
+  table[data-stack] tbody td[data-label=""]::before { display: none; }
+  table[data-stack] tbody td[data-label=""] { text-align: right; }
+  table[data-stack] tbody td[data-label=""] > div,
+  table[data-stack] tbody td[data-label=""] > a,
+  table[data-stack] tbody td[data-label=""] > button { margin-left: auto; }
+  table[data-stack] tbody td > * { max-width: 100%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -141,7 +358,9 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .animate-marquee {
+  .animate-marquee,
+  .animate-soft-ring,
+  .skeleton {
     animation: none !important;
     transform: none !important;
   }
@@ -155,4 +374,13 @@
     background: #FFFFFF !important;
     color: #000000 !important;
   }
+}
+
+/* ডেস্কটপ টেবিল: হেডার, আইডি/টাকার অঙ্ক ও ব্যাজ কখনো মাঝখানে ভাঙবে না */
+@media (min-width: 1280px) {
+  table[data-stack] th { white-space: nowrap; }
+  table[data-stack] td.tabular-nums,
+  table[data-stack] td span[class*="rounded"][class*="border"] { white-space: nowrap; }
+  table[data-stack] th,
+  table[data-stack] td { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
 }

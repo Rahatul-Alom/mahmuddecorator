@@ -6,7 +6,6 @@ import { useApp } from '../../context/AppContext';
 interface AuthStatus {
   needsSetup: boolean;
   envPasscodeActive: boolean;
-  adminEmail: string;
 }
 
 export function AdminLogin() {
@@ -14,19 +13,17 @@ export function AdminLogin() {
   const [status, setStatus] = useState<AuthStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
 
-  const [fullName, setFullName] = useState('মাহমুদুল হাসান');
-  const [email, setEmail] = useState('admin@mahmuddecorator.com');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [setupKey, setSetupKey] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     apiFetch<AuthStatus>('/api/admin/auth/status')
-      .then((s) => {
-        setStatus(s);
-        if (s.adminEmail) setEmail(s.adminEmail);
-      })
-      .catch(() => setStatus({ needsSetup: false, envPasscodeActive: false, adminEmail: 'admin@mahmuddecorator.com' }))
+      .then((s) => setStatus(s))
+      .catch(() => setStatus({ needsSetup: false, envPasscodeActive: false }))
       .finally(() => setLoadingStatus(false));
   }, []);
 
@@ -41,7 +38,7 @@ export function AdminLogin() {
           admin: { adminId: string; email: string; fullName: string; role: string };
         }>('/api/admin/auth/setup', {
           method: 'POST',
-          body: JSON.stringify({ full_name: fullName, email, password }),
+          body: JSON.stringify({ full_name: fullName, email, password, setup_key: setupKey }),
         });
         setAdminAuth(res.token, res.admin);
       } else {
@@ -69,7 +66,7 @@ export function AdminLogin() {
           <div className="w-12 h-12 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center mx-auto">
             {status?.needsSetup ? <ShieldCheck className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
           </div>
-          <p className="text-xs font-medium text-[#7C3AED]">মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিস</p>
+          <p className="text-xs font-bold text-[#7C3AED]">মাহমুদ ডেকোরেটর এন্ড সাউন্ড সার্ভিস</p>
           <h1 className="font-heading text-2xl font-bold text-[#1F1930]">
             {loadingStatus
               ? 'যাচাই করা হচ্ছে...'
@@ -85,14 +82,14 @@ export function AdminLogin() {
         </div>
 
         {error && (
-          <div className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">{error}</div>
+          <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-800 animate-fade-in">{error}</div>
         )}
 
         {!loadingStatus && (
           <form onSubmit={handleSubmit} className="space-y-4">
             {status?.needsSetup && (
               <div>
-                <label htmlFor="adm-name" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="adm-name" className="block text-sm font-bold text-[#1F1930] mb-1">
                   অ্যাডমিনের পূর্ণ নাম *
                 </label>
                 <input
@@ -106,9 +103,30 @@ export function AdminLogin() {
               </div>
             )}
 
+            {status?.needsSetup && (
+              <div>
+                <label htmlFor="adm-setup" className="block text-sm font-bold text-[#1F1930] mb-1">
+                  সেটআপ কোড *
+                </label>
+                <input
+                  id="adm-setup"
+                  type="text"
+                  required
+                  autoComplete="off"
+                  value={setupKey}
+                  onChange={(e) => setSetupKey(e.target.value)}
+                  placeholder="সার্ভার লগে দেওয়া কোড"
+                  className="w-full px-3.5 py-3 rounded-lg border border-[#DDD3EC] text-base focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20"
+                />
+                <p className="mt-1 text-xs text-[#5E5470]">
+                  সার্ভার চালু করলে টার্মিনাল/লগে এই কোড দেখানো হয় (অথবা .env এর ADMIN_SETUP_KEY)।
+                </p>
+              </div>
+            )}
+
             {!status?.envPasscodeActive && (
               <div>
-                <label htmlFor="adm-email" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="adm-email" className="block text-sm font-bold text-[#1F1930] mb-1">
                   অ্যাডমিন ইমেইল *
                 </label>
                 <input
@@ -123,14 +141,15 @@ export function AdminLogin() {
             )}
 
             <div>
-              <label htmlFor="adm-pass" className="block text-sm font-medium text-[#1F1930] mb-1">
+              <label htmlFor="adm-pass" className="block text-sm font-bold text-[#1F1930] mb-1">
                 {status?.needsSetup ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *' : 'পাসওয়ার্ড / পাসকোড *'}
               </label>
               <input
                 id="adm-pass"
                 type="password"
                 required
-                minLength={status?.needsSetup ? 6 : 1}
+                minLength={status?.needsSetup ? 8 : 1}
+                autoComplete={status?.needsSetup ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -156,7 +175,7 @@ export function AdminLogin() {
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B5E80] hover:text-[#1F1930] cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B5E80] hover:text-[#1F1930] cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>মূল ওয়েবসাইটে ফিরে যান</span>

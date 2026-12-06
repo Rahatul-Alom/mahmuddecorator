@@ -278,3 +278,56 @@ test('Custom product step gating and custom item pricing calculate accurately', 
   assert.equal(result.total, 19500);
 });
 
+
+// ---------------------------------------------------------------------------
+// নিরাপত্তা ও SEO ফিক্সের রিগ্রেশন টেস্ট
+// ---------------------------------------------------------------------------
+import { isValidISODate, getTodayISO, bookingInputSchema as bookingSchemaForFixes } from './bookingLogic';
+import { getPageMeta } from './seoMeta';
+
+test('isValidISODate rejects impossible calendar dates but accepts leap days', () => {
+  assert.equal(isValidISODate('2030-02-31'), false);
+  assert.equal(isValidISODate('2030-13-01'), false);
+  assert.equal(isValidISODate('2030-00-10'), false);
+  assert.equal(isValidISODate('2030-04-31'), false);
+  assert.equal(isValidISODate('2028-02-29'), true);
+  assert.equal(isValidISODate('2030-02-29'), false);
+  assert.equal(isValidISODate('not-a-date'), false);
+});
+
+test('getTodayISO always uses Asia/Dhaka (UTC+6), even when UTC is still the previous day', () => {
+  // 2026-12-04 19:30 UTC == 2026-12-05 01:30 in Dhaka
+  assert.equal(getTodayISO(new Date('2026-12-04T19:30:00Z')), '2026-12-05');
+  // 2026-12-04 17:59 UTC == 2026-12-04 23:59 in Dhaka
+  assert.equal(getTodayISO(new Date('2026-12-04T17:59:00Z')), '2026-12-04');
+});
+
+test('booking schema rejects impossible times and oversized custom item lists', () => {
+  const base = {
+    service_id: 'srv-1', event_date: '2030-05-10', start_time: '10:00', end_time: '14:00', event_type: 'বিয়ে',
+    venue: 'ঢাকা কমিউনিটি সেন্টার', guest_count: 100, customer_name: 'রহিম', customer_phone: '01712345678',
+    customer_whatsapp: '01712345678',
+  };
+  assert.equal(bookingSchemaForFixes.safeParse(base).success, true);
+  assert.equal(bookingSchemaForFixes.safeParse({ ...base, start_time: '99:99', end_time: '99:99' }).success, false);
+  assert.equal(bookingSchemaForFixes.safeParse({ ...base, event_date: '2030-02-31' }).success, false);
+  const many = Array.from({ length: 101 }, (_, i) => ({ product_id: `p${i}`, quantity: 1 }));
+  assert.equal(bookingSchemaForFixes.safeParse({ ...base, custom_items: many }).success, false);
+});
+
+test('SEO meta: unique titles per page, noindex for private pages, 404 for unknown paths', () => {
+  const settings = { business_name_bn: 'মাহমুদ ডেকোরেটর', seo_title_bn: 'হোম শিরোনাম', seo_description_bn: 'হোম বিবরণ' };
+  const services = [{ slug: 'royal-stage', title_bn: 'রয়্যাল স্টেজ', short_description_bn: 'সুন্দর স্টেজ ডেকোরেশন', image_url: '/uploads/a.jpg' }];
+  const home = getPageMeta('/', settings, services);
+  const svc = getPageMeta('/services/royal-stage', settings, services);
+  const gallery = getPageMeta('/gallery', settings, services);
+  assert.equal(home.title, 'হোম শিরোনাম');
+  assert.notEqual(svc.title, home.title);
+  assert.notEqual(gallery.title, svc.title);
+  assert.equal(svc.ogImage, '/uploads/a.jpg');
+  assert.equal(getPageMeta('/booking-status', settings, services).robots, 'noindex,nofollow');
+  assert.equal(getPageMeta('/admin/bookings', settings, services).robots, 'noindex,nofollow');
+  assert.equal(getPageMeta('/services/nope', settings, services).status, 404);
+  assert.equal(getPageMeta('/services/royal-stage/', settings, services).status, 200);
+  assert.ok(getPageMeta('/contact', settings, services).description.length <= 160);
+});

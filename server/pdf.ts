@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import PDFDocument from 'pdfkit';
 import {
   formatBDT,
   formatBengaliDate,
@@ -16,12 +17,10 @@ function resolveBengaliFont(bold = false): string | null {
   const candidates = bold
     ? [
         path.resolve(process.cwd(), 'public/fonts/NotoSansBengali-Bold.ttf'),
-        path.resolve(process.cwd(), 'dist/fonts/NotoSansBengali-Bold.ttf'),
         '/usr/share/fonts/truetype/noto/NotoSansBengali-Bold.ttf',
       ]
     : [
         path.resolve(process.cwd(), 'public/fonts/NotoSansBengali-Regular.ttf'),
-        path.resolve(process.cwd(), 'dist/fonts/NotoSansBengali-Regular.ttf'),
         '/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf',
       ];
   for (const p of candidates) {
@@ -30,13 +29,11 @@ function resolveBengaliFont(bold = false): string | null {
   return null;
 }
 
-export async function generateInvoicePdfBuffer(params: {
+export function generateInvoicePdfBuffer(params: {
   invoice: Invoice;
   payments: Payment[];
   settings: WebsiteSettings;
 }): Promise<Buffer> {
-  const pdfkitMod = (await import('pdfkit')) as { default?: new (opts?: Record<string, unknown>) => any };
-  const PDFDocument = (pdfkitMod.default ?? pdfkitMod) as new (opts?: Record<string, unknown>) => any;
   return new Promise((resolve, reject) => {
     try {
       const doc = new PDFDocument({ size: 'A4', margin: 42 });

@@ -44,11 +44,11 @@ export function ContactPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <div className="max-w-3xl space-y-3 mb-10">
-        <p className="text-base sm:text-lg font-medium text-[#7C3AED]">যোগাযোগ</p>
+        <p className="text-sm font-bold text-[#7C3AED]">যোগাযোগ</p>
         <h1 className="font-heading text-3xl sm:text-4xl font-bold text-[#1F1930]">
           আমাদের সাথে যোগাযোগ করুন
         </h1>
-        <p className="text-[17px] sm:text-lg lg:text-xl text-[#4B445C] leading-relaxed">
+        <p className="text-base text-[#4B445C]">
           ইভেন্ট সংক্রান্ত যেকোনো প্রশ্ন, কাস্টম কোটেশন বা সরাসরি পরামর্শের জন্য নিচের তথ্য ও ফর্ম ব্যবহার করুন।
         </p>
       </div>
@@ -60,8 +60,8 @@ export function ContactPage() {
             <div className="flex items-start gap-3.5">
               <Phone className="w-5 h-5 text-[#7C3AED] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-sm sm:text-[15px] text-[#6B5E80]">মোবাইল নম্বর</p>
-                <p className="text-base sm:text-lg font-semibold text-[#1F1930] tabular-nums">
+                <p className="text-xs text-[#6B5E80]">মোবাইল নম্বর</p>
+                <p className="text-base font-semibold text-[#1F1930] tabular-nums">
                   {toBengaliDigits(settings?.primary_phone || '+8801711000000')}
                 </p>
               </div>
@@ -70,12 +70,12 @@ export function ContactPage() {
             <div className="flex items-start gap-3.5">
               <MessageCircle className="w-5 h-5 text-[#16A34A] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-sm sm:text-[15px] text-[#6B5E80]">WhatsApp নম্বর</p>
+                <p className="text-xs text-[#6B5E80]">WhatsApp নম্বর</p>
                 <a
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-base sm:text-lg font-semibold text-[#15803D] hover:underline tabular-nums"
+                  className="text-base font-semibold text-[#15803D] hover:underline tabular-nums"
                 >
                   {toBengaliDigits(settings?.whatsapp_number || '8801711000000')} (চ্যাট করুন)
                 </a>
@@ -85,22 +85,22 @@ export function ContactPage() {
             <div className="flex items-start gap-3.5">
               <Mail className="w-5 h-5 text-[#7C3AED] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-sm sm:text-[15px] text-[#6B5E80]">ইমেইল</p>
-                <p className="text-base sm:text-lg font-medium text-[#1F1930]">{settings?.email || 'info@mahmuddecorator.com'}</p>
+                <p className="text-xs text-[#6B5E80]">ইমেইল</p>
+                <p className="text-base font-medium text-[#1F1930]">{settings?.email || 'info@mahmuddecorator.com'}</p>
               </div>
             </div>
 
             <div className="flex items-start gap-3.5">
               <MapPin className="w-5 h-5 text-[#7C3AED] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-sm sm:text-[15px] text-[#6B5E80]">অফিসের ঠিকানা</p>
-                <p className="text-base sm:text-[17px] text-[#1F1930] mt-0.5 leading-relaxed">{settings?.address_bn}</p>
+                <p className="text-xs text-[#6B5E80]">অফিসের ঠিকানা</p>
+                <p className="text-sm text-[#1F1930] mt-0.5">{settings?.address_bn}</p>
                 {settings?.google_maps_url && (
                   <a
                     href={settings.google_maps_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block text-sm font-semibold text-[#7C3AED] hover:underline mt-1"
+                    className="inline-block text-xs font-semibold text-[#7C3AED] hover:underline mt-1"
                   >
                     গুগল ম্যাপে অবস্থান দেখুন →
                   </a>
@@ -111,8 +111,8 @@ export function ContactPage() {
             <div className="flex items-start gap-3.5">
               <Clock className="w-5 h-5 text-[#7C3AED] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-sm sm:text-[15px] text-[#6B5E80]">কার্যদিবস ও সময়সূচি</p>
-                <p className="text-base sm:text-[17px] text-[#1F1930] mt-0.5 leading-relaxed">{settings?.business_hours_bn}</p>
+                <p className="text-xs text-[#6B5E80]">কার্যদিবস ও সময়সূচি</p>
+                <p className="text-sm text-[#1F1930] mt-0.5">{settings?.business_hours_bn}</p>
               </div>
             </div>
           </div>
@@ -135,7 +135,7 @@ export function ContactPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="c-name" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="c-name" className="block text-sm font-bold text-[#1F1930] mb-1">
                   আপনার নাম *
                 </label>
                 <input
@@ -149,7 +149,7 @@ export function ContactPage() {
                 />
               </div>
               <div>
-                <label htmlFor="c-phone" className="block text-sm font-medium text-[#1F1930] mb-1">
+                <label htmlFor="c-phone" className="block text-sm font-bold text-[#1F1930] mb-1">
                   মোবাইল নম্বর *
                 </label>
                 <input
@@ -165,7 +165,7 @@ export function ContactPage() {
             </div>
 
             <div>
-              <label htmlFor="c-subj" className="block text-sm font-medium text-[#1F1930] mb-1">
+              <label htmlFor="c-subj" className="block text-sm font-bold text-[#1F1930] mb-1">
                 বিষয় *
               </label>
               <input
@@ -180,7 +180,7 @@ export function ContactPage() {
             </div>
 
             <div>
-              <label htmlFor="c-msg" className="block text-sm font-medium text-[#1F1930] mb-1">
+              <label htmlFor="c-msg" className="block text-sm font-bold text-[#1F1930] mb-1">
                 বিস্তারিত বার্তা *
               </label>
               <textarea
